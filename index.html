@@ -27,6 +27,10 @@ th,td{text-align:left;padding:10px 6px;border-bottom:1px solid #e3e8ec}th{color:
 #login{max-width:500px;margin:28px auto;padding:18px}.status{padding:10px;border-radius:9px;background:#e7eef3;margin:10px 0;font-size:13px}
 .hidden{display:none!important}#printArea{display:none}.local-select-row{display:flex;gap:5px}
 .local-select-row select{flex:1}.local-select-row button{white-space:nowrap;padding:8px;font-size:11px}
+.entry-mode{display:flex;gap:8px;margin:8px 0 12px}.entry-mode button{flex:1}.entry-mode button.selected{background:#123b5d;color:#fff}
+.monthly-days{max-height:48vh;overflow-y:auto;border:1px solid #e1e7ec;border-radius:9px;margin-top:8px}
+.monthly-day{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px;padding:7px 10px;border-bottom:1px solid #edf0f2}
+.monthly-day:last-child{border-bottom:0}.monthly-day label{margin:0;font-size:13px;color:#344653}.monthly-day input{padding:8px}
 @media print{body{background:#fff;color:#000;font-family:Arial,sans-serif}body *{visibility:hidden!important}
 #printArea,#printArea *{visibility:visible!important}#printArea{display:block!important;position:absolute;left:0;top:0;width:100%;padding:12px}
 #printArea h1{font-size:20px;color:#000;margin-bottom:6px}#printArea p{font-size:12px;margin:4px 0 12px}
@@ -106,7 +110,19 @@ th,td{text-align:left;padding:10px 6px;border-bottom:1px solid #e3e8ec}th{color:
 <div id="printArea"></div>
 <div class="modal" id="modal"><div class="sheet"><h2 id="modalTitle">Novo registro</h2><input type="hidden" id="editId">
 <label>Pluviômetro</label><select id="local"><option>Beira Rio</option><option>Vista Alegre</option><option>Sítio Rancho Alegre</option></select>
+<label>Tipo de registro</label>
+<div class="entry-mode">
+<button type="button" id="dailyModeBtn" class="selected" onclick="setEntryMode('daily')">Registro diário</button>
+<button type="button" id="monthlyModeBtn" class="secondary" onclick="setEntryMode('monthly')">Registro mensal</button>
+</div>
+<div id="dailyEntry">
 <label>Data</label><input type="date" id="date"><label>Chuva (mm)</label><input type="number" id="rain" min="0" step="0.1">
+</div>
+<div id="monthlyEntry" class="hidden">
+<label>Mês e ano</label><input type="month" id="entryMonth">
+<p class="muted">Preencha a chuva de cada dia. Deixe em branco os dias sem registro. Se já existir um registro único para o mesmo pluviômetro e dia, o valor será atualizado.</p>
+<div id="monthlyDays" class="monthly-days"></div>
+</div>
 <label>Observação</label><input id="note" placeholder="Opcional">
 <div class="actions"><button onclick="save()">Salvar</button><button class="secondary" onclick="closeModal()">Cancelar</button></div>
 </div></div>
@@ -165,22 +181,81 @@ function tab(x){
  const ids={reg:"navReg",todos:"navTodos",gra:"navGra",adm:"navAdm"};if(ids[x])$(ids[x]).classList.add("active");
  if(x==="gra")draw();
 }
+let entryMode="daily";
+function setEntryMode(mode){
+ entryMode=mode;
+ $("dailyEntry").classList.toggle("hidden",mode!=="daily");
+ $("monthlyEntry").classList.toggle("hidden",mode!=="monthly");
+ $("dailyModeBtn").classList.toggle("selected",mode==="daily");
+ $("dailyModeBtn").classList.toggle("secondary",mode!=="daily");
+ $("monthlyModeBtn").classList.toggle("selected",mode==="monthly");
+ $("monthlyModeBtn").classList.toggle("secondary",mode!=="monthly");
+ if(mode==="monthly")buildMonthlyDays();
+}
+function buildMonthlyDays(){
+ const value=$("entryMonth").value;
+ if(!/^\\d{4}-\\d{2}$/.test(value)){$("monthlyDays").innerHTML="";return}
+ const [year,month]=value.split("-").map(Number),count=new Date(year,month,0).getDate();
+ const local=$("local").value;
+ let html="";
+ for(let day=1;day<=count;day++){
+  const date=`${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+  const existing=data.find(x=>x.local===local&&x.date===date);
+  const val=existing?String(existing.mm):"";
+  html+=`<div class="monthly-day"><label for="monthDay${day}">${String(day).padStart(2,"0")}/${String(month).padStart(2,"0")}/${year}</label>
+  <input id="monthDay${day}" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Chuva em mm" value="${escapeHtml(val)}"></div>`;
+ }
+ $("monthlyDays").innerHTML=html;
+}
+$("entryMonth").addEventListener("change",buildMonthlyDays);
+$("local").addEventListener("change",()=>{if(entryMode==="monthly")buildMonthlyDays()});
 function openNew(){
  $("modalTitle").textContent="Novo registro";$("editId").value="";$("local").value="Beira Rio";
- $("date").value=today();$("rain").value="";$("note").value="";$("modal").classList.add("open");
+ $("date").value=today();$("rain").value="";$("note").value="";
+ const d=new Date();$("entryMonth").value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
+ setEntryMode("daily");$("modal").classList.add("open");
 }
 function edit(id){
  const x=data.find(a=>a.id===id);if(!x)return;
  $("modalTitle").textContent="Alterar registro";$("editId").value=id;$("local").value=x.local;
- $("date").value=x.date;$("rain").value=x.mm;$("note").value=x.note||"";$("modal").classList.add("open");
+ $("date").value=x.date;$("rain").value=x.mm;$("note").value=x.note||"";
+ setEntryMode("daily");$("modal").classList.add("open");
 }
 function closeModal(){$("modal").classList.remove("open")}
 async function save(){
- const mm=parseFloat($("rain").value);if(isNaN(mm)||mm<0)return alert("Digite uma quantidade válida.");
- if(!$("date").value)return alert("Escolha uma data.");
- const id=$("editId").value||(crypto.randomUUID?crypto.randomUUID():Date.now().toString()),old=data.find(x=>x.id===id);
- const obj={local:$("local").value,date:$("date").value,mm,note:$("note").value,createdBy:old?.createdBy||currentUser.uid,updatedAt:new Date().toISOString()};
- try{await setDoc(doc(db,"registros",id),obj,{merge:true});closeModal()}catch(e){alert("Não foi possível salvar: "+e.message)}
+ try{
+  if(entryMode==="monthly"){
+   const monthValue=$("entryMonth").value;
+   if(!/^\\d{4}-\\d{2}$/.test(monthValue))return alert("Escolha o mês e o ano.");
+   const [year,month]=monthValue.split("-").map(Number),count=new Date(year,month,0).getDate();
+   const local=$("local").value,note=$("note").value;
+   const entries=[];
+   for(let day=1;day<=count;day++){
+    const raw=$(`monthDay${day}`).value.trim();
+    if(raw==="")continue;
+    const mm=Number(raw);
+    if(!Number.isFinite(mm)||mm<0)return alert(`Confira o valor do dia ${day}. Use um número igual ou maior que zero.`);
+    const date=`${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+    entries.push({date,mm});
+   }
+   if(!entries.length)return alert("Preencha a chuva de pelo menos um dia.");
+   if(!confirm(`Salvar ${entries.length} dia(s) de chuva para ${local} em ${monthValue}?`))return;
+   let saved=0;
+   for(const item of entries){
+    const matches=data.filter(x=>x.local===local&&x.date===item.date);
+    const old=matches.length===1?matches[0]:null;
+    const id=old?old.id:(crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${item.date}`);
+    const obj={local,date:item.date,mm:item.mm,note,createdBy:old?.createdBy||currentUser.uid,updatedAt:new Date().toISOString()};
+    await setDoc(doc(db,"registros",id),obj,{merge:true});saved++;
+   }
+   alert(`${saved} dia(s) salvo(s) com sucesso.`);closeModal();return;
+  }
+  const mm=parseFloat($("rain").value);if(isNaN(mm)||mm<0)return alert("Digite uma quantidade válida.");
+  if(!$("date").value)return alert("Escolha uma data.");
+  const id=$("editId").value||(crypto.randomUUID?crypto.randomUUID():Date.now().toString()),old=data.find(x=>x.id===id);
+  const obj={local:$("local").value,date:$("date").value,mm,note:$("note").value,createdBy:old?.createdBy||currentUser.uid,updatedAt:new Date().toISOString()};
+  await setDoc(doc(db,"registros",id),obj,{merge:true});closeModal();
+ }catch(e){alert("Não foi possível salvar: "+e.message)}
 }
 async function del(id){if(!confirm("Excluir este registro compartilhado?"))return;try{await deleteDoc(doc(db,"registros",id))}catch(e){alert("Não foi possível excluir: "+e.message)}}
 function render(){
@@ -298,7 +373,7 @@ $("compareMonthA").value=`${now.getFullYear()-1}-${monthNow}`;
 $("compareMonthB").value=`${now.getFullYear()}-${monthNow}`;
 
 /* Disponibiliza as funções chamadas pelos controles do HTML. */
-window.tab=tab;window.openNew=openNew;window.openNewFor=n=>{openNew();$("local").value=n};
+window.tab=tab;window.openNew=openNew;window.openNewFor=n=>{openNew();$("local").value=n};window.setEntryMode=setEntryMode;
 window.edit=edit;window.closeModal=closeModal;window.save=save;window.del=del;window.draw=draw;
 window.setAllLocals=setAllLocals;window.setIndividualLocal=setIndividualLocal;
 window.removeAuthorized=removeAuthorized;window.printYearRecords=printYearRecords;
