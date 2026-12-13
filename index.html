@@ -19,6 +19,19 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 .modal{display:none;position:fixed;inset:0;background:#0008;z-index:20;align-items:flex-end}.modal.open{display:flex}.sheet{background:#fff;width:100%;max-width:700px;margin:auto 0 0;border-radius:18px 18px 0 0;padding:20px}
 #login{max-width:500px;margin:28px auto;padding:18px}.status{padding:10px;border-radius:9px;background:#e7eef3;margin:10px 0;font-size:13px}.hidden{display:none!important}
 small{color:#697780}
+#printArea{display:none}
+@media print{
+  body{background:#fff;color:#000;font-family:Arial,sans-serif}
+  body *{visibility:hidden!important}
+  #printArea,#printArea *{visibility:visible!important}
+  #printArea{display:block!important;position:absolute;left:0;top:0;width:100%;padding:12px}
+  #printArea h1{font-size:20px;color:#000;margin-bottom:6px}
+  #printArea p{font-size:12px;margin:4px 0 12px}
+  #printArea table{font-size:11px}
+  #printArea th,#printArea td{padding:6px;border:1px solid #bbb}
+  #printArea .print-summary{margin:12px 0;font-weight:bold}
+  @page{size:A4 portrait;margin:12mm}
+} 
 </style>
 </head>
 <body>
@@ -41,16 +54,26 @@ small{color:#697780}
 <section id="reg" class="tab active">
 <div id="cards"></div>
 <div class="card"><h3>Todos os registros</h3><table><thead><tr><th>Data</th><th>Local</th><th>Chuva</th><th></th></tr></thead><tbody id="table"></tbody></table></div>
+<div class="card">
+  <h3>Imprimir relatório anual</h3>
+  <p class="muted">Gere um relatório para imprimir ou salvar em PDF, com os registros do ano escolhido e os totais mensais.</p>
+  <div class="filters">
+    <div><label>Ano</label><select id="printYear"></select></div>
+    <div><label>Pluviômetro</label><select id="printLocal"><option value="Todos">Todos os pluviômetros</option><option>Beira Rio</option><option>Vista Alegre</option><option>Sítio Rancho Alegre</option></select></div>
+  </div>
+  <div class="actions"><button onclick="printYearRecords()">Imprimir / Salvar em PDF</button></div>
+</div>
 <div class="card"><h3>Importar registros deste aparelho</h3><p class="muted">Use uma vez para copiar para a nuvem os registros antigos salvos neste navegador. Registros com o mesmo identificador não serão duplicados.</p><button id="importBtn" class="secondary">Importar dados antigos</button><div id="importMsg" class="muted"></div></div>
 </section>
 <section id="gra" class="tab">
 <div class="card"><h3>Gráficos</h3>
 <div class="filters">
-<div><label>Pluviômetro</label><select id="gLocal" onchange="draw()"><option>Todos</option><option>Beira Rio</option><option>Vista Alegre</option></select></div>
-<div><label>Período</label><select id="gPeriodo" onchange="draw()"><option value="mes">Por mês</option><option value="ano">Por ano</option></select></div>
+<div><label>Pluviômetro</label><select id="gLocal" onchange="draw()"><option>Todos</option><option>Beira Rio</option><option>Vista Alegre</option><option>Sítio Rancho Alegre</option></select></div>
+<div><label>Análise</label><select id="gPeriodo" onchange="draw()"><option value="mensal">Total por mês</option><option value="diaria">Chuva diária no mês</option></select></div>
 </div>
+<div class="filters"><div><label>Ano</label><select id="gAno" onchange="draw()"></select></div><div id="monthFilter"><label>Mês</label><select id="gMes" onchange="draw()"><option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option><option value="04">Abril</option><option value="05">Maio</option><option value="06">Junho</option><option value="07">Julho</option><option value="08">Agosto</option><option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select></div></div>
 <label>Tipo de gráfico</label><select id="gTipo" onchange="draw()"><option value="bar">Barras</option><option value="line">Linhas</option><option value="pie">Pizza</option></select>
-<div class="chartbox"><canvas id="chart"></canvas></div></div>
+<div class="chartbox"><canvas id="chart"></canvas></div><div id="chartSummary" class="status"></div><h3>Valores em tabela</h3><div class="tablewrap"><table><thead><tr><th>Período</th><th>Chuva (mm)</th></tr></thead><tbody id="chartTable"></tbody></table></div></div>
 </section>
 <section id="adm" class="tab">
 <div class="card"><h3>Autorizar acesso</h3><p class="muted">Somente o administrador pode cadastrar e remover contas autorizadas.</p>
@@ -61,9 +84,11 @@ small{color:#697780}
 </section>
 </main></div>
 
+<div id="printArea"></div>
+
 <div class="modal" id="modal"><div class="sheet">
 <h2 id="modalTitle">Novo registro</h2><input type="hidden" id="editId">
-<label>Pluviômetro</label><select id="local"><option>Beira Rio</option><option>Vista Alegre</option></select>
+<label>Pluviômetro</label><select id="local"><option>Beira Rio</option><option>Vista Alegre</option><option>Sítio Rancho Alegre</option></select>
 <label>Data</label><input type="date" id="date">
 <label>Chuva (mm)</label><input type="number" id="rain" min="0" step="0.1">
 <label>Observação</label><input id="note" placeholder="Opcional">
@@ -129,7 +154,7 @@ onAuthStateChanged(auth, async user => {
     msg("syncMsg", "Sincronizando registros com a nuvem...");
     stopRecords = onSnapshot(collection(db, "registros"), snap => {
       data = snap.docs.map(d => ({id:d.id, ...d.data()}));
-      render(); if (!$("gra").classList.contains("hidden") && $("gra").classList.contains("active")) draw();
+      refreshChartYears(); render(); if (!$("gra").classList.contains("hidden") && $("gra").classList.contains("active")) draw();
       msg("syncMsg", "Sincronizado • alterações compartilhadas em tempo real.");
     }, err => msg("syncMsg", "Erro ao sincronizar: " + err.message));
     if (isAdmin) loadAuthorizedEmails();
@@ -175,7 +200,7 @@ async function del(id) {
 }
 function render() {
   let html="";
-  ["Beira Rio","Vista Alegre"].forEach(n=>{
+  ["Beira Rio","Vista Alegre","Sítio Rancho Alegre"].forEach(n=>{
     const total=data.filter(x=>x.local===n&&x.date===today()).reduce((s,x)=>s+(Number(x.mm)||0),0);
     html+=`<div class="card"><div class="row"><div><div class="name">${n}</div><div class="muted">Chuva hoje</div></div><div><span class="mm">${total.toLocaleString("pt-BR",{maximumFractionDigits:1})}</span> mm</div></div><div class="actions"><button onclick="openNewFor('${n}')">Registrar</button></div></div>`;
   });
@@ -185,14 +210,58 @@ function render() {
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function draw() {
-  const local=$("gLocal").value,period=$("gPeriodo").value,type=$("gTipo").value;
-  const arr=data.filter(x=>local==="Todos"||x.local===local),sums={};
-  arr.forEach(x=>{const k=period==="ano"?x.date.slice(0,4):x.date.slice(0,7);sums[k]=(sums[k]||0)+(Number(x.mm)||0);});
-  const keys=Object.keys(sums).sort(),labels=keys.map(k=>period==="ano"?k:k.slice(5)+"/"+k.slice(0,4));
+  const local=$("gLocal").value;
+  const mode=$("gPeriodo").value;
+  const type=$("gTipo").value;
+  const year=$("gAno").value || String(new Date().getFullYear());
+  const month=$("gMes").value || String(new Date().getMonth()+1).padStart(2,"0");
+  const names=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+  const arr=data.filter(x=>(local==="Todos"||x.local===local)&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||""));
+  let labels=[], values=[], title="", total=0;
+  if(mode==="diaria") {
+    $("monthFilter").style.display="block";
+    const daysInMonth=new Date(Number(year),Number(month),0).getDate();
+    labels=Array.from({length:daysInMonth},(_,i)=>String(i+1).padStart(2,"0"));
+    values=labels.map(day=>arr.filter(x=>x.date===`${year}-${month}-${day}`).reduce((sum,x)=>sum+(Number(x.mm)||0),0));
+    title=`Chuva diária — ${names[Number(month)-1]} de ${year}`;
+  } else {
+    $("monthFilter").style.display="none";
+    labels=names;
+    values=names.map((_,i)=>arr.filter(x=>x.date.slice(0,4)===year&&Number(x.date.slice(5,7))===i+1).reduce((sum,x)=>sum+(Number(x.mm)||0),0));
+    title=`Total de chuva por mês — ${year}`;
+  }
+  total=values.reduce((sum,v)=>sum+v,0);
   if(chart) chart.destroy();
   const ctx=$("chart").getContext("2d");
-  if(type==="pie") chart=new Chart(ctx,{type:"pie",data:{labels,datasets:[{data:keys.map(k=>sums[k])}]},options:{responsive:true,maintainAspectRatio:false}});
-  else chart=new Chart(ctx,{type,data:{labels,datasets:[{label:"Chuva (mm)",data:keys.map(k=>sums[k]),borderWidth:2,tension:.25}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true}}}});
+  const dataset={label:"Chuva (mm)",data:values,borderWidth:2,tension:.25};
+  chart=new Chart(ctx,{type,data:{labels,datasets:[dataset]},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:title},legend:{display:type==="pie"}},scales:type==="pie"?{}:{y:{beginAtZero:true,title:{display:true,text:"Milímetros (mm)"}}}}});
+  $("chartSummary").textContent=`${title}. Acumulado no período: ${total.toLocaleString("pt-BR",{maximumFractionDigits:1})} mm.`;
+  $("chartTable").innerHTML=labels.map((label,i)=>`<tr><td>${label}${mode==="mensal"?"":"/"+month+"/"+year}</td><td>${values[i].toLocaleString("pt-BR",{maximumFractionDigits:1})} mm</td></tr>`).join("");
+}
+function refreshChartYears(){
+  const select=$("gAno");
+  const current=select.value;
+  const years=[...new Set([String(new Date().getFullYear()),...data.map(x=>(x.date||"").slice(0,4)).filter(y=>/^\d{4}$/.test(y))])].sort();
+  select.innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join("");
+  if(years.includes(current)) select.value=current;
+  const printSelect=$("printYear");
+  const printCurrent=printSelect.value;
+  printSelect.innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join("");
+  if(years.includes(printCurrent)) printSelect.value=printCurrent;
+}
+function printYearRecords(){
+  const year=$("printYear").value;
+  const local=$("printLocal").value;
+  if(!year) return alert("Selecione um ano.");
+  const names=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+  const rows=data.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")&&x.date.startsWith(year+"-")&&(local==="Todos"||x.local===local)).sort((a,b)=>a.date.localeCompare(b.date)||(a.local||"").localeCompare(b.local||""));
+  const total=rows.reduce((sum,x)=>sum+(Number(x.mm)||0),0);
+  const monthly=names.map((name,i)=>({name,total:rows.filter(x=>Number(x.date.slice(5,7))===i+1).reduce((sum,x)=>sum+(Number(x.mm)||0),0)}));
+  const fmt=n=>Number(n||0).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1});
+  const label=local==="Todos"?"Todos os pluviômetros":local;
+  const detail=rows.length?rows.map(x=>`<tr><td>${x.date.split("-").reverse().join("/")}</td><td>${escapeHtml(x.local||"")}</td><td>${fmt(x.mm)} mm</td><td>${escapeHtml(x.note||"")}</td></tr>`).join(""):'<tr><td colspan="4">Nenhum registro encontrado para este filtro.</td></tr>';
+  $("printArea").innerHTML=`<h1>Relatório anual de chuvas — ${year}</h1><p>${escapeHtml(label)} • Gerado em ${new Date().toLocaleDateString("pt-BR")}</p><div class="print-summary">Total acumulado no ano: ${fmt(total)} mm • ${rows.length} registro(s)</div><h3>Totais por mês</h3><table><thead><tr><th>Mês</th><th>Total (mm)</th></tr></thead><tbody>${monthly.map(m=>`<tr><td>${m.name}</td><td>${fmt(m.total)} mm</td></tr>`).join("")}</tbody></table><h3 style="margin-top:18px">Registros detalhados</h3><table><thead><tr><th>Data</th><th>Pluviômetro</th><th>Chuva</th><th>Observação</th></tr></thead><tbody>${detail}</tbody></table>`;
+  window.print();
 }
 async function addAuthorizedEmail() {
   const email=$("newEmail").value.trim().toLowerCase();
@@ -227,13 +296,13 @@ async function importOldRecords() {
       const id=String(x.id||crypto.randomUUID());
       const ref=doc(db,"registros",id), existing=await getDoc(ref);
       if(!existing.exists()) {
-        await setDoc(ref,{local:x.local,date:x.date,mm:Number(x.mm),note:x.note||"",createdBy:currentUser.uid,updatedAt:new Date().toISOString()});
+        await setDoc(ref,{local:["Beira Rio","Vista Alegre","Sítio Rancho Alegre"].includes(x.local)?x.local:"Beira Rio",date:x.date,mm:Number(x.mm),note:x.note||"",createdBy:currentUser.uid,updatedAt:new Date().toISOString()});
         count++;
       }
     }
     msg("importMsg",count+" registro(s) importado(s). Os que já existiam foram ignorados.");
   } catch(e){msg("importMsg","Importação interrompida: "+e.message+". Tente novamente; os já importados não serão duplicados.");}
 }
-window.tab=tab; window.openNew=openNew; window.openNewFor=n=>{openNew();$("local").value=n;}; window.edit=edit; window.closeModal=closeModal; window.save=save; window.del=del; window.draw=draw; window.removeAuthorized=removeAuthorized;
+refreshChartYears(); window.tab=tab; window.openNew=openNew; window.openNewFor=n=>{openNew();$("local").value=n;}; window.edit=edit; window.closeModal=closeModal; window.save=save; window.del=del; window.draw=draw; window.removeAuthorized=removeAuthorized; window.printYearRecords=printYearRecords;
 </script>
 </body></html>
