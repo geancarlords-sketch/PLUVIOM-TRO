@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pluviômetros</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f1f5f8;color:#17232d}
+header{background:#123b5d;color:#fff;padding:18px}h1{margin:0;font-size:23px}header p{margin:5px 0 0;font-size:13px;opacity:.85}
+nav{display:flex;background:#fff;border-bottom:1px solid #d5dee5;position:sticky;top:0;z-index:5}nav button{flex:1;border:0;background:#fff;padding:14px 6px;color:#5b6872;font-weight:bold}nav button.active{color:#0b78bd;border-bottom:3px solid #0b78bd}
+main{max-width:700px;margin:auto;padding:14px}.tab{display:none}.tab.active{display:block}
+.card{background:#fff;border-radius:14px;padding:15px;margin-bottom:13px;box-shadow:0 2px 8px #0000000d}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.name{font-size:18px;font-weight:bold}.mm{font-size:26px;font-weight:800;color:#0879bb}.muted{font-size:12px;color:#697780}
+button{border:0;border-radius:9px;background:#0b78bd;color:#fff;padding:10px 13px;font-weight:bold}.secondary{background:#e7eef3;color:#17415f}.danger{background:#d94b4b}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+select,input{width:100%;padding:11px;border:1px solid #ccd7df;border-radius:9px;background:#fff;font-size:15px}label{font-size:12px;color:#65737c;display:block;margin:8px 0 4px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:9px}.chartbox{height:360px;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 6px;border-bottom:1px solid #e3e8ec}th{color:#5e6b74}
+.modal{display:none;position:fixed;inset:0;background:#0008;z-index:20;align-items:flex-end}.modal.open{display:flex}.sheet{background:#fff;width:100%;max-width:700px;margin:auto 0 0;border-radius:18px 18px 0 0;padding:20px}
+</style>
+</head>
+<body>
+<header><h1>🌧️ Pluviômetros</h1><p>Controle e histórico de chuvas</p></header>
+<nav><button id="navReg" class="active" onclick="tab('reg')">Registros</button><button id="navGra" onclick="tab('gra')">Gráficos</button></nav>
+<main>
+<section id="reg" class="tab active">
+<div id="cards"></div>
+<div class="card"><h3>Todos os registros</h3><table><thead><tr><th>Data</th><th>Local</th><th>Chuva</th><th></th></tr></thead><tbody id="table"></tbody></table></div>
+</section>
+
+<section id="gra" class="tab">
+<div class="card">
+<h3>Gráficos</h3>
+<div class="filters">
+<div><label>Pluviômetro</label><select id="gLocal" onchange="draw()"><option>Todos</option><option>Beira Rio</option><option>Vista Alegre</option></select></div>
+<div><label>Período</label><select id="gPeriodo" onchange="draw()"><option value="mes">Por mês</option><option value="ano">Por ano</option></select></div>
+</div>
+<label>Tipo de gráfico</label><select id="gTipo" onchange="draw()"><option value="bar">Barras</option><option value="line">Linhas</option><option value="pie">Pizza</option></select>
+<div class="chartbox"><canvas id="chart"></canvas></div>
+</div>
+</section>
+</main>
+
+<div class="modal" id="modal"><div class="sheet">
+<h2 id="modalTitle">Novo registro</h2>
+<input type="hidden" id="editId">
+<label>Pluviômetro</label><select id="local"><option>Beira Rio</option><option>Vista Alegre</option></select>
+<label>Data</label><input type="date" id="date">
+<label>Chuva (mm)</label><input type="number" id="rain" min="0" step="0.1">
+<label>Observação</label><input id="note" placeholder="Opcional">
+<div class="actions"><button onclick="save()">Salvar</button><button class="secondary" onclick="closeModal()">Cancelar</button></div>
+</div></div>
+
+<script>
+const KEY='pluv_v2';let data=JSON.parse(localStorage.getItem(KEY)||'[]');let chart=null;
+const today=()=>new Date().toISOString().slice(0,10);
+function tab(x){document.querySelectorAll('.tab').forEach(e=>e.classList.remove('active'));document.getElementById(x).classList.add('active');document.querySelectorAll('nav button').forEach(e=>e.classList.remove('active'));document.getElementById(x==='reg'?'navReg':'navGra').classList.add('active');if(x==='gra')draw()}
+function openNew(){document.getElementById('modalTitle').textContent='Novo registro';document.getElementById('editId').value='';document.getElementById('local').value='Beira Rio';document.getElementById('date').value=today();document.getElementById('rain').value='';document.getElementById('note').value='';document.getElementById('modal').classList.add('open')}
+function edit(id){let x=data.find(a=>a.id===id);document.getElementById('modalTitle').textContent='Alterar registro';document.getElementById('editId').value=id;document.getElementById('local').value=x.local;document.getElementById('date').value=x.date;document.getElementById('rain').value=x.mm;document.getElementById('note').value=x.note||'';document.getElementById('modal').classList.add('open')}
+function closeModal(){document.getElementById('modal').classList.remove('open')}
+function save(){let mm=parseFloat(document.getElementById('rain').value);if(isNaN(mm)||mm<0)return alert('Digite uma quantidade válida.');let id=document.getElementById('editId').value;let obj={id:id||Date.now().toString(),local:document.getElementById('local').value,date:document.getElementById('date').value,mm,note:document.getElementById('note').value};if(id){data=data.map(x=>x.id===id?obj:x)}else data.push(obj);localStorage.setItem(KEY,JSON.stringify(data));closeModal();render()}
+function del(id){if(confirm('Excluir este registro?')){data=data.filter(x=>x.id!==id);localStorage.setItem(KEY,JSON.stringify(data));render()}}
+function render(){
+ let html='';
+ ['Beira Rio','Vista Alegre'].forEach(n=>{let total=data.filter(x=>x.local===n&&x.date===today()).reduce((s,x)=>s+x.mm,0);html+=`<div class="card"><div class="row"><div><div class="name">${n}</div><div class="muted">Chuva hoje</div></div><div><span class="mm">${total.toLocaleString('pt-BR',{maximumFractionDigits:1})}</span> mm</div></div><div class="actions"><button onclick="openNew();document.getElementById('local').value='${n}'">Registrar</button></div></div>`});document.getElementById('cards').innerHTML=html;
+ let rows=data.slice().sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('table').innerHTML=rows.length?rows.map(x=>`<tr><td>${x.date.split('-').reverse().join('/')}</td><td>${x.local}</td><td>${x.mm.toLocaleString('pt-BR')} mm</td><td><button class="secondary" onclick="edit('${x.id}')">Editar</button> <button class="danger" onclick="del('${x.id}')">Excluir</button></td></tr>`).join(''):'<tr><td colspan="4">Nenhum registro.</td></tr>';
+}
+function draw(){
+ let local=document.getElementById('gLocal').value,period=document.getElementById('gPeriodo').value,type=document.getElementById('gTipo').value;
+ let arr=data.filter(x=>local==='Todos'||x.local===local), sums={};
+ arr.forEach(x=>{let k=period==='ano'?x.date.slice(0,4):x.date.slice(0,7);sums[k]=(sums[k]||0)+x.mm});
+ let keys=Object.keys(sums).sort();let labels=keys.map(k=>period==='ano'?k:k.slice(5)+'/'+k.slice(0,4));
+ if(chart)chart.destroy();
+ let ctx=document.getElementById('chart').getContext('2d');
+ if(type==='pie'){chart=new Chart(ctx,{type:'pie',data:{labels,datasets:[{data:keys.map(k=>sums[k])}]},options:{responsive:true,maintainAspectRatio:false}})}
+ else chart=new Chart(ctx,{type, data:{labels,datasets:[{label:'Chuva (mm)',data:keys.map(k=>sums[k]),borderWidth:2,tension:.25}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true}}}});
+}
+render();
+</script>
+</body></html>
