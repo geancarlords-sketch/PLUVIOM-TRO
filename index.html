@@ -202,13 +202,44 @@ async function del(id) {
 }
 function render() {
   let html="";
+  const now = new Date();
+  const currentMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+
   ["Beira Rio","Vista Alegre","Sítio Rancho Alegre"].forEach(n=>{
-    const total=data.filter(x=>x.local===n&&x.date===today()).reduce((s,x)=>s+(Number(x.mm)||0),0);
-    html+=`<div class="card"><div class="row"><div><div class="name">${n}</div><div class="muted">Chuva hoje</div></div><div><span class="mm">${total.toLocaleString("pt-BR",{maximumFractionDigits:1})}</span> mm</div></div><div class="actions"><button onclick="openNewFor('${n}')">Registrar</button></div></div>`;
+    const total=data
+      .filter(x=>x.local===n && (x.date||"").slice(0,7)===currentMonth)
+      .reduce((s,x)=>s+(Number(x.mm)||0),0);
+
+    html+=`<div class="card">
+      <div class="row">
+        <div>
+          <div class="name">${n}</div>
+          <div class="muted">Chuva neste mês</div>
+        </div>
+        <div>
+          <span class="mm">${total.toLocaleString("pt-BR",{maximumFractionDigits:1})}</span> mm
+        </div>
+      </div>
+      <div class="actions">
+        <button onclick="openNewFor('${n}')">Registrar</button>
+      </div>
+    </div>`;
   });
+
   $("cards").innerHTML=html;
+
   const rows=data.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||""));
-  $("table").innerHTML=rows.length?rows.map(x=>`<tr><td>${(x.date||"").split("-").reverse().join("/")}</td><td>${escapeHtml(x.local||"")}</td><td>${Number(x.mm||0).toLocaleString("pt-BR")} mm</td><td><button class="secondary" onclick="edit('${x.id}')">Editar</button> <button class="danger" onclick="del('${x.id}')">Excluir</button></td></tr>`).join(""):'<tr><td colspan="4">Nenhum registro.</td></tr>';
+  $("table").innerHTML=rows.length
+    ?rows.map(x=>`<tr>
+      <td>${(x.date||"").split("-").reverse().join("/")}</td>
+      <td>${escapeHtml(x.local||"")}</td>
+      <td>${Number(x.mm||0).toLocaleString("pt-BR")} mm</td>
+      <td>
+        <button class="secondary" onclick="edit('${x.id}')">Editar</button>
+        <button class="danger" onclick="del('${x.id}')">Excluir</button>
+      </td>
+    </tr>`).join("")
+    :'<tr><td colspan="4">Nenhum registro.</td></tr>';
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function draw() {
