@@ -45,7 +45,7 @@ small{color:#697780}
 </section>
 
 <div id="app" class="hidden">
-<nav><button id="navReg" class="active" onclick="tab('reg')">Registros</button><button id="navGra" onclick="tab('gra')">Gráficos</button><button id="navAdm" class="hidden" onclick="tab('adm')">Acessos</button></nav>
+<nav><button id="navReg" class="active" onclick="tab('reg')">Início</button><button id="navTodos" onclick="tab('todos')">Todos os registros</button><button id="navGra" onclick="tab('gra')">Análise</button><button id="navAdm" class="hidden" onclick="tab('adm')">Acessos</button></nav>
 <main>
 <div class="card">
   <div class="row"><div><strong id="userLabel"></strong><div class="muted" id="roleLabel"></div></div><button class="secondary" id="logoutBtn">Sair</button></div>
@@ -53,7 +53,10 @@ small{color:#697780}
 </div>
 <section id="reg" class="tab active">
 <div id="cards"></div>
-<div class="card"><h3>Todos os registros</h3><table><thead><tr><th>Data</th><th>Local</th><th>Chuva</th><th></th></tr></thead><tbody id="table"></tbody></table></div>
+<div class="card"><h3>Importar registros deste aparelho</h3><p class="muted">Use uma vez para copiar para a nuvem os registros antigos salvos neste navegador. Registros com o mesmo identificador não serão duplicados.</p><button id="importBtn" class="secondary">Importar dados antigos</button><div id="importMsg" class="muted"></div></div>
+</section>
+<section id="todos" class="tab">
+<div class="card"><h3>Todos os registros</h3><p class="muted">Histórico completo compartilhado dos pluviômetros, com opções para editar ou excluir.</p><div class="tablewrap"><table><thead><tr><th>Data</th><th>Local</th><th>Chuva</th><th></th></tr></thead><tbody id="table"></tbody></table></div></div>
 <div class="card">
   <h3>Imprimir relatório anual</h3>
   <p class="muted">Gere um relatório para imprimir ou salvar em PDF, com os registros do ano escolhido e os totais mensais.</p>
@@ -63,15 +66,14 @@ small{color:#697780}
   </div>
   <div class="actions"><button onclick="printYearRecords()">Imprimir / Salvar em PDF</button></div>
 </div>
-<div class="card"><h3>Importar registros deste aparelho</h3><p class="muted">Use uma vez para copiar para a nuvem os registros antigos salvos neste navegador. Registros com o mesmo identificador não serão duplicados.</p><button id="importBtn" class="secondary">Importar dados antigos</button><div id="importMsg" class="muted"></div></div>
 </section>
 <section id="gra" class="tab">
 <div class="card"><h3>Gráficos</h3>
 <div class="filters">
 <div><label>Pluviômetro</label><select id="gLocal" onchange="draw()"><option>Todos</option><option>Beira Rio</option><option>Vista Alegre</option><option>Sítio Rancho Alegre</option></select></div>
-<div><label>Análise</label><select id="gPeriodo" onchange="draw()"><option value="mensal">Total por mês</option><option value="diaria">Chuva diária no mês</option></select></div>
+<div><label>Análise</label><select id="gPeriodo" onchange="draw()"><option value="anual">Comparação de totais anuais</option><option value="mensal">Total por mês</option><option value="diaria">Chuva diária no mês</option></select></div>
 </div>
-<div class="filters"><div><label>Ano</label><select id="gAno" onchange="draw()"></select></div><div id="monthFilter"><label>Mês</label><select id="gMes" onchange="draw()"><option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option><option value="04">Abril</option><option value="05">Maio</option><option value="06">Junho</option><option value="07">Julho</option><option value="08">Agosto</option><option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select></div></div>
+<div class="filters"><div id="yearFilter"><label>Ano</label><select id="gAno" onchange="draw()"></select></div><div id="monthFilter"><label>Mês</label><select id="gMes" onchange="draw()"><option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option><option value="04">Abril</option><option value="05">Maio</option><option value="06">Junho</option><option value="07">Julho</option><option value="08">Agosto</option><option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select></div></div>
 <label>Tipo de gráfico</label><select id="gTipo" onchange="draw()"><option value="bar">Barras</option><option value="line">Linhas</option><option value="pie">Pizza</option></select>
 <div class="chartbox"><canvas id="chart"></canvas></div><div id="chartSummary" class="status"></div><h3>Valores em tabela</h3><div class="tablewrap"><table><thead><tr><th>Período</th><th>Chuva (mm)</th></tr></thead><tbody id="chartTable"></tbody></table></div></div>
 </section>
@@ -168,7 +170,7 @@ function tab(x) {
   document.querySelectorAll(".tab").forEach(e => e.classList.remove("active"));
   $(x).classList.add("active");
   document.querySelectorAll("nav button").forEach(e => e.classList.remove("active"));
-  ({reg:"navReg",gra:"navGra",adm:"navAdm"})[x] && $(({reg:"navReg",gra:"navGra",adm:"navAdm"})[x]).classList.add("active");
+  ({reg:"navReg",todos:"navTodos",gra:"navGra",adm:"navAdm"})[x] && $(({reg:"navReg",todos:"navTodos",gra:"navGra",adm:"navAdm"})[x]).classList.add("active");
   if (x === "gra") draw();
 }
 function openNew() {
@@ -218,13 +220,22 @@ function draw() {
   const names=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
   const arr=data.filter(x=>(local==="Todos"||x.local===local)&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||""));
   let labels=[], values=[], title="", total=0;
-  if(mode==="diaria") {
+  if(mode==="anual") {
+    $("yearFilter").style.display="none";
+    $("monthFilter").style.display="none";
+    const years=[...new Set(arr.map(x=>x.date.slice(0,4)))].sort();
+    labels=years.length?years:[String(new Date().getFullYear())];
+    values=labels.map(y=>arr.filter(x=>x.date.startsWith(y+"-")).reduce((sum,x)=>sum+(Number(x.mm)||0),0));
+    title=`Comparação dos totais anuais${local==="Todos"?" — todos os pluviômetros":" — "+local}`;
+  } else if(mode==="diaria") {
+    $("yearFilter").style.display="block";
     $("monthFilter").style.display="block";
     const daysInMonth=new Date(Number(year),Number(month),0).getDate();
     labels=Array.from({length:daysInMonth},(_,i)=>String(i+1).padStart(2,"0"));
     values=labels.map(day=>arr.filter(x=>x.date===`${year}-${month}-${day}`).reduce((sum,x)=>sum+(Number(x.mm)||0),0));
     title=`Chuva diária — ${names[Number(month)-1]} de ${year}`;
   } else {
+    $("yearFilter").style.display="block";
     $("monthFilter").style.display="none";
     labels=names;
     values=names.map((_,i)=>arr.filter(x=>x.date.slice(0,4)===year&&Number(x.date.slice(5,7))===i+1).reduce((sum,x)=>sum+(Number(x.mm)||0),0));
@@ -235,8 +246,8 @@ function draw() {
   const ctx=$("chart").getContext("2d");
   const dataset={label:"Chuva (mm)",data:values,borderWidth:2,tension:.25};
   chart=new Chart(ctx,{type,data:{labels,datasets:[dataset]},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:title},legend:{display:type==="pie"}},scales:type==="pie"?{}:{y:{beginAtZero:true,title:{display:true,text:"Milímetros (mm)"}}}}});
-  $("chartSummary").textContent=`${title}. Acumulado no período: ${total.toLocaleString("pt-BR",{maximumFractionDigits:1})} mm.`;
-  $("chartTable").innerHTML=labels.map((label,i)=>`<tr><td>${label}${mode==="mensal"?"":"/"+month+"/"+year}</td><td>${values[i].toLocaleString("pt-BR",{maximumFractionDigits:1})} mm</td></tr>`).join("");
+  $("chartSummary").textContent=`${title}. Acumulado nos períodos exibidos: ${total.toLocaleString("pt-BR",{maximumFractionDigits:1})} mm.`;
+  $("chartTable").innerHTML=labels.map((label,i)=>`<tr><td>${mode==="mensal"?label+"/"+year:mode==="diaria"?label+"/"+month+"/"+year:label}</td><td>${values[i].toLocaleString("pt-BR",{maximumFractionDigits:1})} mm</td></tr>`).join("");
 }
 function refreshChartYears(){
   const select=$("gAno");
