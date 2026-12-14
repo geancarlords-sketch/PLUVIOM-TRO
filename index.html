@@ -415,8 +415,15 @@ function renderCuriosities(){
   const id=`curRank${++rankId}`;let controls="",rows="";
   if(ranking&&ranking.length){
    controls=`<div style="margin-top:12px"><button type="button" class="secondary curiosity-more" data-target="${id}" aria-expanded="false">Mostrar mais dados</button></div>`;
-   rows=ranking.map((item,i)=>`<div style="padding:8px 0;border-bottom:1px solid #e5edf2"><strong>${i+1}º colocado — ${formatRow(item)}</strong></div>`).join("");
-   rows=`<div id="${id}" hidden style="margin-top:10px;padding:8px 12px;background:#f4f8fb;border-radius:10px">${rows}</div>`;
+   const rankingRows=ranking.map((item,i)=>`<div class="curiosity-rank-row" style="padding:8px 0;border-bottom:1px solid #e5edf2"><strong>${i+1}º colocado — ${formatRow(item)}</strong></div>`).join("");
+   rows=`<div id="${id}" hidden style="margin-top:10px;padding:12px;background:#f4f8fb;border-radius:10px">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
+     <input type="search" class="curiosity-search" placeholder="Procurar data, ano, mês, mm ou quantidade..." aria-label="Procurar no ranking" style="flex:1;min-width:190px">
+     <button type="button" class="secondary curiosity-show-all">Exibir todos os dados</button>
+    </div>
+    <div class="muted curiosity-search-hint">Use a busca para encontrar um dado específico ou toque em “Exibir todos os dados”.</div>
+    <div class="curiosity-ranking-list" hidden>${rankingRows}</div>
+   </div>`;
   }
   return `<div class="card" style="border:1px solid #e1e9ef;box-shadow:none;margin:10px 0"><div style="font-size:13px;color:#60717d">${emoji} ${title}</div><div style="font-size:20px;font-weight:800;color:#123b5d;margin:7px 0">${value}</div><div class="muted">${detail}</div>${controls}${rows}</div>`;
  };
@@ -442,8 +449,33 @@ function renderCuriosities(){
    if(!panel)return;
    const opening=panel.hidden;
    panel.hidden=!opening;
-   button.textContent=opening?"Mostrar menos":"Mostrar mais dados";
+   button.textContent=opening?"Ocultar opções":"Mostrar mais dados";
    button.setAttribute("aria-expanded",String(opening));
+  });
+ });
+ box.querySelectorAll("[id^='curRank']").forEach(panel=>{
+  const search=panel.querySelector(".curiosity-search");
+  const list=panel.querySelector(".curiosity-ranking-list");
+  const hint=panel.querySelector(".curiosity-search-hint");
+  const showAll=panel.querySelector(".curiosity-show-all");
+  const rows=[...panel.querySelectorAll(".curiosity-rank-row")];
+  const normalize=value=>String(value||"").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(",",".").trim();
+  showAll?.addEventListener("click",()=>{
+   search.value="";
+   rows.forEach(row=>row.hidden=false);
+   list.hidden=false;
+   hint.textContent=`Exibindo todos os ${rows.length} resultados.`;
+  });
+  search?.addEventListener("input",()=>{
+   const term=normalize(search.value);
+   let count=0;
+   rows.forEach(row=>{
+    const match=!term||normalize(row.textContent).includes(term);
+    row.hidden=!match;
+    if(match)count++;
+   });
+   list.hidden=false;
+   hint.textContent=term?`${count} resultado(s) encontrado(s).`:"Digite para filtrar ou use “Exibir todos os dados”.";
   });
  });
 }
