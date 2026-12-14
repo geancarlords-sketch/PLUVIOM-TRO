@@ -390,10 +390,20 @@ function draw(){
  $("chartTable").innerHTML=rows.length?rows.map(x=>`<tr><td>${x.label}</td><td>${x.total.toLocaleString("pt-BR",{maximumFractionDigits:1})} mm</td></tr>`).join(""):'<tr><td colspan="2">Nenhum dado encontrado para este filtro.</td></tr>';
 }
 
+$("curLocal")?.addEventListener("change",renderCuriosities);
+
 function renderCuriosities(){
  const box=$("curiosityCards");if(!box)return;
- const local=$("curLocal").value||"Todos";
- const valid=data.filter(x=>(local==="Todos"||x.local===local)&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")&&Number.isFinite(Number(x.mm)));
+ const localSelect=$("curLocal");
+ const local=localSelect?.value||"Todos";
+ // Normaliza o nome do pluviômetro para evitar diferenças de acento, espaços
+ // ou nomes de campo vindos de registros antigos/importados.
+ const normalizeLocal=value=>String(value||"").trim().toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ");
+ const valid=data.filter(x=>{
+  const savedLocal=x.local??x.pluviometro??x.site??x.nomeLocal??"";
+  const sameLocal=local==="Todos"||normalizeLocal(savedLocal)===normalizeLocal(local);
+  return sameLocal&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")&&Number.isFinite(Number(x.mm));
+ });
  if(!valid.length){box.innerHTML='<div class="status">Ainda não há registros suficientes para mostrar curiosidades.</div>';return;}
  const fmt=n=>Number(n||0).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+" mm";
  const months=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
