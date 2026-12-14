@@ -29,6 +29,10 @@ label{font-size:12px;color:#65737c;display:block;margin:8px 0 4px}
 .filters{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .chartbox{height:360px;margin-top:14px}
 .tablewrap{width:100%;overflow-x:auto}
+.record-year,.record-month{border:1px solid #dce5eb;border-radius:10px;padding:10px;margin:9px 0;background:#f8fafb}
+.record-year>summary,.record-month>summary{cursor:pointer;font-size:14px;color:#17415f;padding:4px}
+.record-month{margin:8px 0 0 10px;background:#fff}
+.record-month summary{font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{text-align:left;padding:10px 6px;border-bottom:1px solid #e3e8ec}
 th{color:#5e6b74}
@@ -92,8 +96,9 @@ th{color:#5e6b74}
 </section>
 
 <section id="todos" class="tab">
-<div class="card"><h3>Todos os registros</h3><p class="muted">Histórico completo compartilhado dos pluviômetros, com opções para editar ou excluir.</p>
-<div class="tablewrap"><table><thead><tr><th>Data</th><th>Local</th><th>Chuva</th><th></th></tr></thead><tbody id="table"></tbody></table></div></div>
+<div class="card"><h3>Todos os registros</h3><p class="muted">Os registros ficam guardados na nuvem. Selecione quando quiser visualizar o histórico, organizado por ano e mês.</p>
+<button type="button" class="secondary" id="toggleRecordsBtn" onclick="toggleRecords()">Aparecer registros</button>
+<div id="recordsContainer" class="hidden" style="margin-top:14px"></div></div>
 <div class="card"><h3>Imprimir relatório anual</h3><p class="muted">Gere um relatório para imprimir ou salvar em PDF, com os registros do ano escolhido e os totais mensais.</p>
 <div class="filters"><div><label>Ano</label><select id="printYear"></select></div><div><label>Pluviômetro</label>
 <select id="printLocal"><option value="Todos">Todos os pluviômetros</option><option>Beira Rio</option><option>Vista Alegre</option><option>Sítio Rancho Alegre</option></select></div></div>
@@ -169,7 +174,7 @@ const firebaseConfig={
 const ADMIN_EMAIL="geancarlords@gmail.com".toLowerCase();
 const appFirebase=initializeApp(firebaseConfig),auth=getAuth(appFirebase),db=getFirestore(appFirebase);
 const provider=new GoogleAuthProvider(),KEY="pluv_v2";
-let currentUser=null,isAdmin=false,data=[],chart=null,stopRecords=null,allLocals=false;
+let currentUser=null,isAdmin=false,data=[],chart=null,stopRecords=null,allLocals=false,recordsVisible=false;
 const $=id=>document.getElementById(id);
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const msg=(id,text)=>{$(id).textContent=text};
@@ -294,10 +299,33 @@ function render(){
   <div class="actions"><button onclick="openNewFor('${n}')">Registrar</button></div></div>`;
  });
  $("cards").innerHTML=html;
- const rows=data.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||""));
- $("table").innerHTML=rows.length?rows.map(x=>`<tr><td>${(x.date||"").split("-").reverse().join("/")}</td><td>${escapeHtml(x.local||"")}</td>
- <td>${Number(x.mm||0).toLocaleString("pt-BR")} mm</td><td><button class="secondary" onclick="edit('${x.id}')">Editar</button>
- <button class="danger" onclick="del('${x.id}')">Excluir</button></td></tr>`).join(""):'<tr><td colspan="4">Nenhum registro.</td></tr>';
+ renderRecords();
+}
+function toggleRecords(){
+ recordsVisible=!recordsVisible;
+ $("recordsContainer").classList.toggle("hidden",!recordsVisible);
+ $("toggleRecordsBtn").textContent=recordsVisible?"Ocultar registros":"Aparecer registros";
+ if(recordsVisible)renderRecords();
+}
+function renderRecords(){
+ if(!recordsVisible)return;
+ const container=$("recordsContainer");
+ const valid=data.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date||""));
+ if(!valid.length){container.innerHTML='<p class="muted">Nenhum registro encontrado.</p>';return;}
+ const months=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+ const years=[...new Set(valid.map(x=>x.date.slice(0,4)))].sort((a,b)=>Number(b)-Number(a));
+ container.innerHTML=years.map(year=>{
+  const yearRows=valid.filter(x=>x.date.startsWith(year+"-") );
+  const yearTotal=yearRows.reduce((sum,x)=>sum+(Number(x.mm)||0),0);
+  const monthBlocks=Array.from({length:12},(_,i)=>{
+   const month=String(i+1).padStart(2,"0"),rows=yearRows.filter(x=>x.date.slice(5,7)===month).sort((a,b)=>b.date.localeCompare(a.date)||(a.local||"").localeCompare(b.local||""));
+   if(!rows.length)return "";
+   const total=rows.reduce((sum,x)=>sum+(Number(x.mm)||0),0);
+   return `<details class="record-month"><summary>${months[i]} • ${rows.length} registro(s) • ${total.toLocaleString("pt-BR",{maximumFractionDigits:1})} mm</summary>
+    <div class="tablewrap"><table><thead><tr><th>Data</th><th>Local</th><th>Chuva</th><th>Ações</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${x.date.split("-").reverse().join("/")}</td><td>${escapeHtml(x.local||"")}</td><td>${Number(x.mm||0).toLocaleString("pt-BR")} mm</td><td><button class="secondary" onclick="edit('${x.id}')">Editar</button> <button class="danger" onclick="del('${x.id}')">Excluir</button></td></tr>`).join("")}</tbody></table></div></details>`;
+  }).join("");
+  return `<details class="record-year" open><summary><strong>${year}</strong> • ${yearRows.length} registro(s) • Total: ${yearTotal.toLocaleString("pt-BR",{maximumFractionDigits:1})} mm</summary>${monthBlocks}</details>`;
+ }).join("");
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
@@ -308,11 +336,11 @@ function setSortOptions(mode,yearAll=false){
  const select=$("gOrdem"),old=select.value;
  let opts=[];
  if(mode==="anual"|| (mode==="mensal"&&yearAll)) opts=[
-  ["chuva_desc","Maior quantidade de chuva primeiro"],["chuva_asc","Menor quantidade de chuva primeiro"],
-  ["ano_asc","Ano crescente (mais antigo primeiro)"],["ano_desc","Ano decrescente (mais recente primeiro)"]
+  ["chuva_asc","Quantidade de chuva (crescente)"],["chuva_desc","Quantidade de chuva (decrescente)"],
+  ["ano_asc","Ano (crescente)"],["ano_desc","Ano (decrescente)"]
  ];
- else if(mode==="mensal") opts=[["mes_asc","Janeiro a dezembro"],["chuva_desc","Maior quantidade de chuva primeiro"],["chuva_asc","Menor quantidade de chuva primeiro"]];
- else opts=[["dia_asc","Dia crescente"],["chuva_desc","Maior quantidade de chuva primeiro"],["chuva_asc","Menor quantidade de chuva primeiro"]];
+ else if(mode==="mensal") opts=[["mes_asc","Janeiro a dezembro"],["chuva_asc","Quantidade de chuva (crescente)"],["chuva_desc","Quantidade de chuva (decrescente)"]];
+ else opts=[["dia_asc","Dia (crescente)"],["chuva_asc","Quantidade de chuva (crescente)"],["chuva_desc","Quantidade de chuva (decrescente)"]];
  select.innerHTML=opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
  if(opts.some(x=>x[0]===old))select.value=old;
 }
@@ -408,7 +436,7 @@ setSortOptions("anual");
 
 window.tab=tab;window.openNew=openNew;window.openNewFor=n=>{openNew();$("local").value=n};
 window.setEntryMode=setEntryMode;window.edit=edit;window.closeModal=closeModal;window.save=save;window.del=del;window.draw=draw;
-window.setAllLocals=setAllLocals;window.setIndividualLocal=setIndividualLocal;
+window.setAllLocals=setAllLocals;window.setIndividualLocal=setIndividualLocal;window.toggleRecords=toggleRecords;
 window.removeAuthorized=removeAuthorized;window.printYearRecords=printYearRecords;
 </script>
 </body>
