@@ -107,21 +107,16 @@ th{color:#5e6b74}
 <button type="button" class="secondary" id="allLocalsBtn" onclick="setAllLocals()">Todos juntos</button>
 </div></div>
 <div><label>Análise</label><select id="gPeriodo" onchange="draw()">
-<option value="anual">Comparação de totais anuais</option><option value="mensal">Total por mês</option>
-<option value="diaria">Chuva diária no mês</option><option value="comparar">Comparar dois meses</option>
-<option value="ranking">Ranking de um mês por ano</option></select></div>
+<option value="anual">Anual</option><option value="mensal">Mensal</option><option value="diaria">Diário</option></select></div>
 </div>
 <div class="filters">
 <div id="yearFilter"><label>Ano</label><select id="gAno" onchange="draw()"></select></div>
-<div id="monthFilter"><label>Mês</label><select id="gMes" onchange="draw()">
+<div id="monthFilter" style="display:none"><label>Mês para comparar</label><select id="gMes" onchange="draw()">
 <option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option><option value="04">Abril</option>
 <option value="05">Maio</option><option value="06">Junho</option><option value="07">Julho</option><option value="08">Agosto</option>
 <option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
-</select></div></div>
-<div id="compareFilters" class="filters" style="display:none">
-<div><label>Primeiro mês</label><input type="month" id="compareMonthA"></div>
-<div><label>Segundo mês</label><input type="month" id="compareMonthB"></div>
-</div>
+</select></div>
+<div id="sortFilter"><label>Organizar resultados</label><select id="gOrdem" onchange="draw()"></select></div></div>
 <label>Tipo de gráfico</label><select id="gTipo" onchange="draw()"><option value="bar">Barras</option><option value="line">Linhas</option><option value="pie">Pizza</option></select>
 <div class="chartbox"><canvas id="chart"></canvas></div><div id="chartSummary" class="status"></div>
 <h3>Valores em tabela</h3><div class="tablewrap"><table><thead><tr><th>Período</th><th>Chuva (mm)</th></tr></thead><tbody id="chartTable"></tbody></table></div>
@@ -183,8 +178,6 @@ $("loginBtn").addEventListener("click",async()=>{msg("loginMsg","Abrindo o acess
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
 $("addEmailBtn").addEventListener("click",addAuthorizedEmail);
 $("importBtn").addEventListener("click",importOldRecords);
-$("compareMonthA").addEventListener("change",draw);
-$("compareMonthB").addEventListener("change",draw);
 
 onAuthStateChanged(auth,async user=>{
  if(stopRecords){stopRecords();stopRecords=null}
@@ -311,51 +304,59 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":
 function setAllLocals(){allLocals=!allLocals;$("allLocalsBtn").textContent=allLocals?"Todos juntos ✓":"Todos juntos";draw()}
 function setIndividualLocal(){allLocals=false;$("allLocalsBtn").textContent="Todos juntos";draw()}
 
+function setSortOptions(mode,yearAll=false){
+ const select=$("gOrdem"),old=select.value;
+ let opts=[];
+ if(mode==="anual"|| (mode==="mensal"&&yearAll)) opts=[
+  ["chuva_desc","Maior quantidade de chuva primeiro"],["chuva_asc","Menor quantidade de chuva primeiro"],
+  ["ano_asc","Ano crescente (mais antigo primeiro)"],["ano_desc","Ano decrescente (mais recente primeiro)"]
+ ];
+ else if(mode==="mensal") opts=[["mes_asc","Janeiro a dezembro"],["chuva_desc","Maior quantidade de chuva primeiro"],["chuva_asc","Menor quantidade de chuva primeiro"]];
+ else opts=[["dia_asc","Dia crescente"],["chuva_desc","Maior quantidade de chuva primeiro"],["chuva_asc","Menor quantidade de chuva primeiro"]];
+ select.innerHTML=opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
+ if(opts.some(x=>x[0]===old))select.value=old;
+}
 function draw(){
  const local=allLocals?"Todos":$("gLocal").value,mode=$("gPeriodo").value,type=$("gTipo").value;
- const year=$("gAno").value||String(new Date().getFullYear()),month=$("gMes").value||String(new Date().getMonth()+1).padStart(2,"0");
+ if(mode==="diaria"&&$("gAno").value==="TODOS")$("gAno").value=String(new Date().getFullYear());
+ const year=$("gAno").value||String(new Date().getFullYear()),month=$("gMes").value||String(new Date().getMonth()+1).padStart(2,"0"),order=$("gOrdem").value;
  const names=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
  const arr=data.filter(x=>(local==="Todos"||x.local===local)&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||""));
- let labels=[],values=[],title="",total=0;
- $("yearFilter").style.display="none";$("monthFilter").style.display="none";$("compareFilters").style.display="none";
+ let labels=[],values=[],title="",total=0,rows=[];
+ $("yearFilter").style.display=mode==="anual"?"none":"block";
+ $("monthFilter").style.display=(mode==="diaria"||(mode==="mensal"&&year==="TODOS"))?"block":"none";
+ setSortOptions(mode,year==="TODOS");
  if(mode==="anual"){
-  const years=[...new Set(arr.map(x=>x.date.slice(0,4)))].sort();labels=years.length?years:[String(new Date().getFullYear())];
-  values=labels.map(y=>arr.filter(x=>x.date.startsWith(y+"-")).reduce((s,x)=>s+(Number(x.mm)||0),0));
-  title=`Comparação dos totais anuais${local==="Todos"?" — todos os pluviômetros":" — "+local}`;
- }else if(mode==="diaria"){
-  $("yearFilter").style.display="block";$("monthFilter").style.display="block";
-  const days=new Date(Number(year),Number(month),0).getDate();labels=Array.from({length:days},(_,i)=>String(i+1).padStart(2,"0"));
-  values=labels.map(day=>arr.filter(x=>x.date===`${year}-${month}-${day}`).reduce((s,x)=>s+(Number(x.mm)||0),0));
-  title=`Chuva diária — ${names[Number(month)-1]} de ${year}`;
+  const years=[...new Set(arr.map(x=>x.date.slice(0,4)))];
+  rows=years.map(y=>({label:y,year:y,total:arr.filter(x=>x.date.startsWith(y+"-")).reduce((s,x)=>s+(Number(x.mm)||0),0)}));
+  rows.sort((a,b)=>order==="chuva_asc"?a.total-b.total:order==="ano_asc"?Number(a.year)-Number(b.year):order==="ano_desc"?Number(b.year)-Number(a.year):b.total-a.total||Number(b.year)-Number(a.year));
+  title=`Totais anuais de chuva${local==="Todos"?" — todos os pluviômetros":" — "+local}`;
+ }else if(mode==="mensal"&&year!=="TODOS"){
+  rows=names.map((name,i)=>({label:name,month:i+1,total:arr.filter(x=>x.date.slice(0,4)===year&&Number(x.date.slice(5,7))===i+1).reduce((s,x)=>s+(Number(x.mm)||0),0)}));
+  rows.sort((a,b)=>order==="chuva_asc"?a.total-b.total:order==="chuva_desc"?b.total-a.total:a.month-b.month);
+  title=`Totais mensais de ${year}`;
  }else if(mode==="mensal"){
-  $("yearFilter").style.display="block";labels=names;
-  values=names.map((_,i)=>arr.filter(x=>x.date.slice(0,4)===year&&Number(x.date.slice(5,7))===i+1).reduce((s,x)=>s+(Number(x.mm)||0),0));
-  title=`Total de chuva por mês — ${year}`;
- }else if(mode==="comparar"){
-  $("compareFilters").style.display="grid";const a=$("compareMonthA").value,b=$("compareMonthB").value;
-  if(!a||!b){if(chart){chart.destroy();chart=null}$("chartSummary").textContent="Escolha os dois meses que deseja comparar.";$("chartTable").innerHTML="";return}
-  labels=[a,b];values=labels.map(p=>arr.filter(x=>x.date.slice(0,7)===p).reduce((s,x)=>s+(Number(x.mm)||0),0));
-  title=`Comparação entre ${a} e ${b}`;
- }else if(mode==="ranking"){
-  $("monthFilter").style.display="block";const years=[...new Set(arr.map(x=>x.date.slice(0,4)))];
-  const ranking=years.map(y=>({year:y,total:arr.filter(x=>x.date.slice(0,4)===y&&x.date.slice(5,7)===month).reduce((s,x)=>s+(Number(x.mm)||0),0)}))
-   .sort((a,b)=>b.total-a.total||Number(a.year)-Number(b.year));
-  labels=ranking.map(x=>x.year);values=ranking.map(x=>x.total);title=`Ranking de ${names[Number(month)-1]} — maior para menor`;
+  rows=[...new Set(arr.map(x=>x.date.slice(0,4)))].map(y=>({label:y,year:y,total:arr.filter(x=>x.date.startsWith(y+"-")&&x.date.slice(5,7)===month).reduce((s,x)=>s+(Number(x.mm)||0),0)}));
+  rows.sort((a,b)=>order==="chuva_asc"?a.total-b.total:order==="ano_asc"?Number(a.year)-Number(b.year):order==="ano_desc"?Number(b.year)-Number(a.year):b.total-a.total||Number(b.year)-Number(a.year));
+  title=`Comparação de ${names[Number(month)-1]} entre os anos`;
+ }else{
+  const days=new Date(Number(year),Number(month),0).getDate();
+  rows=Array.from({length:days},(_,i)=>{const day=String(i+1).padStart(2,"0"),date=`${year}-${month}-${day}`;return {label:day,day:i+1,total:arr.filter(x=>x.date===date).reduce((s,x)=>s+(Number(x.mm)||0),0)}});
+  rows.sort((a,b)=>order==="chuva_asc"?a.total-b.total:order==="chuva_desc"?b.total-a.total:a.day-b.day);
+  title=`Chuva diária — ${names[Number(month)-1]} de ${year}`;
  }
- total=values.reduce((s,v)=>s+v,0);if(chart)chart.destroy();
+ labels=rows.map(x=>x.label);values=rows.map(x=>x.total);total=values.reduce((a,b)=>a+b,0);
+ if(chart)chart.destroy();
  const options={responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:title},legend:{display:type==="pie"}}};
  if(type!=="pie")options.scales={y:{beginAtZero:true,title:{display:true,text:"Milímetros (mm)"}}};
  chart=new Chart($("chart").getContext("2d"),{type,data:{labels,datasets:[{label:"Chuva (mm)",data:values,borderWidth:2,tension:.25}]},options});
- let summary=`${title}. Acumulado nos períodos exibidos: ${total.toLocaleString("pt-BR",{maximumFractionDigits:1})} mm.`;
- if(mode==="comparar"&&values.length===2){const dif=values[1]-values[0],n=Math.abs(dif).toLocaleString("pt-BR",{maximumFractionDigits:1});
-  summary+=dif>0?` O segundo mês teve ${n} mm a mais.`:dif<0?` O segundo mês teve ${n} mm a menos.`:" Os dois meses tiveram o mesmo acumulado."}
- $("chartSummary").textContent=summary;
- $("chartTable").innerHTML=labels.length?labels.map((l,i)=>`<tr><td>${l}</td><td>${values[i].toLocaleString("pt-BR",{maximumFractionDigits:1})} mm</td></tr>`).join(""):'<tr><td colspan="2">Nenhum dado encontrado para este filtro.</td></tr>';
+ $("chartSummary").textContent=`${title}. Acumulado nos períodos exibidos: ${total.toLocaleString("pt-BR",{maximumFractionDigits:1})} mm.`;
+ $("chartTable").innerHTML=rows.length?rows.map(x=>`<tr><td>${x.label}</td><td>${x.total.toLocaleString("pt-BR",{maximumFractionDigits:1})} mm</td></tr>`).join(""):'<tr><td colspan="2">Nenhum dado encontrado para este filtro.</td></tr>';
 }
 
 function refreshChartYears(){
  const years=[...new Set([String(new Date().getFullYear()),...data.map(x=>(x.date||"").slice(0,4)).filter(y=>/^\d{4}$/.test(y))])].sort();
- const g=$("gAno"),old=g.value;g.innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join("");if(years.includes(old))g.value=old;
+ const g=$("gAno"),old=g.value;g.innerHTML='<option value="TODOS">Todos os anos</option>'+years.map(y=>`<option value="${y}">${y}</option>`).join("");if(old==="TODOS"||years.includes(old))g.value=old;else g.value=String(new Date().getFullYear());
  const p=$("printYear"),oldP=p.value;p.innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join("");if(years.includes(oldP))p.value=oldP;
 }
 function printYearRecords(){
@@ -399,11 +400,11 @@ async function importOldRecords(){
  }catch(e){msg("importMsg","Importação interrompida: "+e.message+". Tente novamente; os já importados não serão duplicados.")}
 }
 
-/* Filtros de comparação: começa comparando o mesmo mês em anos consecutivos. */
+/* Inicializa os filtros de análise e os anos disponíveis. */
 refreshChartYears();
-const now=new Date(),monthNow=String(now.getMonth()+1).padStart(2,"0");
-$("compareMonthA").value=`${now.getFullYear()-1}-${monthNow}`;
-$("compareMonthB").value=`${now.getFullYear()}-${monthNow}`;
+$("gMes").value=String(new Date().getMonth()+1).padStart(2,"0");
+$("gPeriodo").value="anual";
+setSortOptions("anual");
 
 window.tab=tab;window.openNew=openNew;window.openNewFor=n=>{openNew();$("local").value=n};
 window.setEntryMode=setEntryMode;window.edit=edit;window.closeModal=closeModal;window.save=save;window.del=del;window.draw=draw;
