@@ -390,6 +390,15 @@ function draw(){
  $("chartTable").innerHTML=rows.length?rows.map(x=>`<tr><td>${x.label}</td><td>${x.total.toLocaleString("pt-BR",{maximumFractionDigits:1})} mm</td></tr>`).join(""):'<tr><td colspan="2">Nenhum dado encontrado para este filtro.</td></tr>';
 }
 
+function toggleCuriosityRank(id){
+ const el=document.getElementById(id);if(!el)return;
+ el.style.display=el.style.display==="none"?"block":"none";
+}
+function showCuriosityPosition(id,position){
+ const el=document.getElementById(id);if(!el)return;
+ el.style.display="block";
+ Array.from(el.children).forEach((row,index)=>{row.style.display=index===position-1?"block":"none";});
+}
 function renderCuriosities(){
  const box=$("curiosityCards");if(!box)return;
  const local=$("curLocal").value||"Todos";
@@ -397,37 +406,47 @@ function renderCuriosities(){
  if(!valid.length){box.innerHTML='<div class="status">Ainda não há registros suficientes para mostrar curiosidades.</div>';return;}
  const fmt=n=>Number(n||0).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+" mm";
  const months=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
- const daily=new Map();
- valid.forEach(x=>{const key=x.date;daily.set(key,(daily.get(key)||0)+(Number(x.mm)||0));});
- const rainyDays=[...daily.entries()].filter(([d,v])=>v>0);
- const calendar=new Map();
+ const daily=new Map();valid.forEach(x=>{const key=x.date;daily.set(key,(daily.get(key)||0)+(Number(x.mm)||0));});
+ const rainyDays=[...daily.entries()].filter(([d,v])=>v>0),calendar=new Map();
  rainyDays.forEach(([date,value])=>{const md=date.slice(5),year=date.slice(0,4);if(!calendar.has(md))calendar.set(md,{years:new Set(),total:0});const o=calendar.get(md);o.years.add(year);o.total+=value;});
- const monthLabels={};
- const byMostYears=[...calendar.entries()].sort((a,b)=>b[1].years.size-a[1].years.size||b[1].total-a[1].total);
- const byCalendarTotal=[...calendar.entries()].sort((a,b)=>b[1].total-a[1].total);
+ const byMostYears=[...calendar.entries()].sort((a,b)=>b[1].years.size-a[1].years.size||b[1].total-a[1].total||a[0].localeCompare(b[0]));
+ const byCalendarTotal=[...calendar.entries()].sort((a,b)=>b[1].total-a[1].total||b[1].years.size-a[1].years.size||a[0].localeCompare(b[0]));
  const dateLabel=md=>{const [m,d]=md.split("-");return `${Number(d)} de ${months[Number(m)-1]}`;};
- const topYears=byMostYears[0],topCalendar=byCalendarTotal[0];
  const freq=new Map();valid.filter(x=>Number(x.mm)>0).forEach(x=>{const k=(Math.round(Number(x.mm)*10)/10).toFixed(1);freq.set(k,(freq.get(k)||0)+1);});
- const maxFreq=Math.max(0,...freq.values()),common=[...freq.entries()].filter(x=>x[1]===maxFreq).sort((a,b)=>Number(a[0])-Number(b[0]));
- const wettest=[...daily.entries()].sort((a,b)=>b[1]-a[1])[0];
+ const byFreq=[...freq.entries()].sort((a,b)=>b[1]-a[1]||Number(a[0])-Number(b[0]));
+ const byWettest=[...daily.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
  const yearly=new Map();valid.forEach(x=>{const y=x.date.slice(0,4);yearly.set(y,(yearly.get(y)||0)+(Number(x.mm)||0));});
- const topYear=[...yearly.entries()].sort((a,b)=>b[1]-a[1])[0];
+ const byYear=[...yearly.entries()].sort((a,b)=>b[1]-a[1]||Number(b[0])-Number(a[0]));
  const monthly=new Map();valid.forEach(x=>{const m=x.date.slice(5,7);monthly.set(m,(monthly.get(m)||0)+(Number(x.mm)||0));});
- const topMonth=[...monthly.entries()].sort((a,b)=>b[1]-a[1])[0];
- const rainyCount=rainyDays.length, allCount=daily.size;
- const card=(emoji,title,value,detail)=>`<div class="card" style="border:1px solid #e1e9ef;box-shadow:none;margin:10px 0"><div style="font-size:13px;color:#60717d">${emoji} ${title}</div><div style="font-size:20px;font-weight:800;color:#123b5d;margin:7px 0">${value}</div><div class="muted">${detail}</div></div>`;
+ const byMonth=[...monthly.entries()].sort((a,b)=>b[1]-a[1]||Number(a[0])-Number(b[0]));
+ const rainyCount=rainyDays.length,allCount=daily.size;let rankId=0;
+ const card=(emoji,title,value,detail,ranking,formatRow)=>{
+  const id=`curRank${++rankId}`;let controls="",rows="";
+  if(ranking&&ranking.length){
+   const limit=Math.min(3,ranking.length);
+   controls='<div class="actions" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+Array.from({length:limit},(_,i)=>`<button type="button" class="secondary" onclick="showCuriosityPosition('${id}',${i+1})">${i+1}º colocado</button>`).join("")+`<button type="button" class="secondary" onclick="toggleCuriosityRank('${id}')">Ver ranking completo</button></div>`;
+   rows=ranking.map((item,i)=>`<div style="padding:8px 0;border-bottom:1px solid #e5edf2"><strong>${i+1}º — ${formatRow(item)}</strong></div>`).join("");
+   rows=`<div id="${id}" style="display:none;margin-top:10px;padding:8px 12px;background:#f4f8fb;border-radius:10px">${rows}</div>`;
+  }
+  return `<div class="card" style="border:1px solid #e1e9ef;box-shadow:none;margin:10px 0"><div style="font-size:13px;color:#60717d">${emoji} ${title}</div><div style="font-size:20px;font-weight:800;color:#123b5d;margin:7px 0">${value}</div><div class="muted">${detail}</div>${controls}${rows}</div>`;
+ };
  const localText=local==="Todos"?"somando os pluviômetros":`no ${local}`;
- let html='';
- html+=card('📅','Dia do calendário em que mais anos tiveram chuva',topYears?dateLabel(topYears[0]):'—',topYears?`Choveu em ${topYears[1].years.size} ano(s) diferente(s), ${localText}. Considera a ocorrência de chuva acima de zero.`:'Sem dados.');
- html+=card('🌧️','Dia do calendário com maior chuva acumulada entre os anos',topCalendar?dateLabel(topCalendar[0]):'—',topCalendar?`${fmt(topCalendar[1].total)} somados em todos os anos registrados, ${localText}.`:'Sem dados.');
- html+=card('🔁','Quantidade de chuva que mais aparece',common.length?common.map(x=>fmt(Number(x[0]))).join(' • '):'—',common.length?`Aparece ${maxFreq} vez(es) nos registros com chuva acima de zero.`:'Ainda não há valores positivos registrados.');
- html+=card('🏆','Maior chuva registrada em um único dia',wettest?fmt(wettest[1]):'—',wettest?`${wettest[0].split('-').reverse().join('/')} • ${localText}.`:'Sem dados.');
- html+=card('📈','Ano com maior acumulado',topYear?topYear[0]:'—',topYear?`Total de ${fmt(topYear[1])}, ${localText}.`:'Sem dados.');
- html+=card('🗓️','Mês do ano com maior acumulado',topMonth?months[Number(topMonth[0])-1]:'—',topMonth?`Somando esse mês em todos os anos: ${fmt(topMonth[1])}, ${localText}.`:'Sem dados.');
- html+=card('☔','Dias com chuva registrados',`${rainyCount} de ${allCount} dia(s)`,`${localText}. Dias com valor maior que zero.`);
+ const showDate=item=>`${dateLabel(item[0])} — ${item[1].years.size} ano(s) com chuva`;
+ const showCalendarTotal=item=>`${dateLabel(item[0])} — ${fmt(item[1].total)} acumulados`;
+ const showFreq=item=>`${fmt(Number(item[0]))} — apareceu ${item[1]} vez(es)`;
+ const showWettest=item=>`${item[0].split("-").reverse().join("/")} — ${fmt(item[1])}`;
+ const showYear=item=>`${item[0]} — ${fmt(item[1])}`;
+ const showMonth=item=>`${months[Number(item[0])-1]} — ${fmt(item[1])}`;
+ let html="";
+ html+=card("📅","Dia do calendário em que mais anos tiveram chuva",byMostYears.length?dateLabel(byMostYears[0][0]):"—",byMostYears.length?`Choveu em ${byMostYears[0][1].years.size} ano(s) diferente(s), ${localText}.`:"Sem dados.",byMostYears,showDate);
+ html+=card("🌧️","Dia do calendário com maior chuva acumulada entre os anos",byCalendarTotal.length?dateLabel(byCalendarTotal[0][0]):"—",byCalendarTotal.length?`${fmt(byCalendarTotal[0][1].total)} somados em todos os anos registrados, ${localText}.`:"Sem dados.",byCalendarTotal,showCalendarTotal);
+ html+=card("🔁","Quantidade de chuva que mais aparece",byFreq.length?fmt(Number(byFreq[0][0])):"—",byFreq.length?`Aparece ${byFreq[0][1]} vez(es) nos registros com chuva acima de zero.`:"Ainda não há valores positivos registrados.",byFreq,showFreq);
+ html+=card("🏆","Maior chuva registrada em um único dia",byWettest.length?fmt(byWettest[0][1]):"—",byWettest.length?`${byWettest[0][0].split("-").reverse().join("/")} • ${localText}.`:"Sem dados.",byWettest,showWettest);
+ html+=card("📈","Ano com maior acumulado",byYear.length?byYear[0][0]:"—",byYear.length?`Total de ${fmt(byYear[0][1])}, ${localText}.`:"Sem dados.",byYear,showYear);
+ html+=card("🗓️","Mês do ano com maior acumulado",byMonth.length?months[Number(byMonth[0][0])-1]:"—",byMonth.length?`Somando esse mês em todos os anos: ${fmt(byMonth[0][1])}, ${localText}.`:"Sem dados.",byMonth,showMonth);
+ html+=card("☔","Dias com chuva registrados",`${rainyCount} de ${allCount} dia(s)`,`${localText}. Dias com valor maior que zero.`);
  box.innerHTML=html;
 }
-
 function refreshChartYears(){
  const years=[...new Set([String(new Date().getFullYear()),...data.map(x=>(x.date||"").slice(0,4)).filter(y=>/^\d{4}$/.test(y))])].sort();
  const g=$("gAno"),old=g.value;g.innerHTML='<option value="TODOS">Todos os anos</option>'+years.map(y=>`<option value="${y}">${y}</option>`).join("");if(old==="TODOS"||years.includes(old))g.value=old;else g.value=String(new Date().getFullYear());
