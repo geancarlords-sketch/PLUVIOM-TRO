@@ -1,550 +1,98 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pluviômetros</title>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Pluviômetros</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f1f5f8;color:#17232d}
-header{background:#123b5d;color:#fff;padding:18px}
-h1{margin:0;font-size:23px}
-header p{margin:5px 0 0;font-size:13px;opacity:.85}
-nav{display:flex;background:#fff;border-bottom:1px solid #d5dee5;position:sticky;top:0;z-index:5}
-nav button{flex:1;border:0;border-radius:0;background:#fff;padding:14px 5px;color:#5b6872;font-weight:bold;font-size:12px}
-nav button.active{color:#0b78bd;border-bottom:3px solid #0b78bd}
-main{max-width:700px;margin:auto;padding:14px}
-.tab{display:none}.tab.active{display:block}
-.card{background:#fff;border-radius:14px;padding:15px;margin-bottom:13px;box-shadow:0 2px 8px #0000000d}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.name{font-size:18px;font-weight:bold}
-.mm{font-size:26px;font-weight:800;color:#0879bb}
-.muted{font-size:12px;color:#697780}
-button{border:0;border-radius:9px;background:#0b78bd;color:#fff;padding:10px 13px;font-weight:bold;cursor:pointer}
-.secondary{background:#e7eef3;color:#17415f}.danger{background:#d94b4b}
-.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
-select,input{width:100%;min-width:0;padding:11px;border:1px solid #ccd7df;border-radius:9px;background:#fff;font-size:15px}
-label{font-size:12px;color:#65737c;display:block;margin:8px 0 4px}
-.filters{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.chartbox{height:360px;margin-top:14px}
-.tablewrap{width:100%;overflow-x:auto}
-.record-year,.record-month{border:1px solid #dce5eb;border-radius:10px;padding:10px;margin:9px 0;background:#f8fafb}
-.record-year>summary,.record-month>summary{cursor:pointer;font-size:14px;color:#17415f;padding:4px}
-.record-month{margin:8px 0 0 10px;background:#fff}
-.record-month summary{font-size:13px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:10px 6px;border-bottom:1px solid #e3e8ec}
-th{color:#5e6b74}
-.modal{display:none;position:fixed;inset:0;background:#0008;z-index:20;align-items:flex-end}
-.modal.open{display:flex}
-.sheet{background:#fff;width:100%;max-width:700px;margin:auto 0 0;border-radius:18px 18px 0 0;padding:20px;max-height:90vh;overflow-y:auto;padding-bottom:calc(25px + env(safe-area-inset-bottom))}
-#login{max-width:500px;margin:28px auto;padding:18px}
-.status{padding:10px;border-radius:9px;background:#e7eef3;margin:10px 0;font-size:13px}
-.hidden{display:none!important}#printArea{display:none}
-.local-select-row{display:flex;gap:5px}
-.local-select-row select{flex:1}
-.local-select-row button{white-space:nowrap;padding:8px;font-size:11px}
-.entry-mode{display:flex;gap:8px;margin:8px 0 12px}
-.entry-mode button{flex:1}
-.entry-mode button.selected{background:#123b5d;color:#fff}
-.monthly-days{max-height:42vh;overflow-y:auto;border:1px solid #e1e7ec;border-radius:9px;margin-top:8px}
-.monthly-day{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px;padding:7px 10px;border-bottom:1px solid #edf0f2}
-.monthly-day:last-child{border-bottom:0}
-.monthly-day label{margin:0;font-size:13px;color:#344653}
-.monthly-day input{padding:8px}
-#saveBtn{flex:1;min-height:44px}
-@media(max-width:420px){main{padding:9px}.sheet{padding:16px}.monthly-day{grid-template-columns:.8fr 1.2fr}}
-@media print{
- body{background:#fff;color:#000;font-family:Arial,sans-serif}
- body *{visibility:hidden!important}
- #printArea,#printArea *{visibility:visible!important}
- #printArea{display:block!important;position:absolute;left:0;top:0;width:100%;padding:12px}
- #printArea h1{font-size:20px;color:#000;margin-bottom:6px}
- #printArea p{font-size:12px;margin:4px 0 12px}
- #printArea table{font-size:11px}
- #printArea th,#printArea td{padding:6px;border:1px solid #bbb}
- #printArea .print-summary{margin:12px 0;font-weight:bold}
- @page{size:A4 portrait;margin:12mm}
-}
-</style>
-</head>
-<body>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f1f5f8;color:#17232d}header{background:#123b5d;color:#fff;padding:18px}h1{margin:0;font-size:23px}header p{margin:5px 0 0;font-size:13px;opacity:.85}nav{display:flex;background:#fff;border-bottom:1px solid #d5dee5;position:sticky;top:0;z-index:5}nav button{flex:1;border:0;border-radius:0;background:#fff;padding:14px 5px;color:#5b6872;font-weight:bold;font-size:12px}nav button.active{color:#0b78bd;border-bottom:3px solid #0b78bd}main{max-width:700px;margin:auto;padding:14px}.tab{display:none}.tab.active{display:block}.card{background:#fff;border-radius:14px;padding:15px;margin-bottom:13px;box-shadow:0 2px 8px #0000000d}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.name{font-size:18px;font-weight:bold}.mm{font-size:26px;font-weight:800;color:#0879bb}.muted{font-size:12px;color:#697780}button{border:0;border-radius:9px;background:#0b78bd;color:#fff;padding:10px 13px;font-weight:bold;cursor:pointer}.secondary{background:#e7eef3;color:#17415f}.danger{background:#d94b4b}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}select,input{width:100%;min-width:0;padding:11px;border:1px solid #ccd7df;border-radius:9px;background:#fff;font-size:15px}label{font-size:12px;color:#65737c;display:block;margin:8px 0 4px}.filters,.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}.chartbox{height:330px;margin-top:14px}.tablewrap{width:100%;overflow-x:auto}.record-year,.record-month{border:1px solid #dce5eb;border-radius:10px;padding:10px;margin:9px 0;background:#f8fafb}.record-year>summary,.record-month>summary{cursor:pointer;font-size:14px;color:#17415f;padding:4px}.record-month{margin:8px 0 0 10px;background:#fff}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 6px;border-bottom:1px solid #e3e8ec}th{color:#5e6b74}.modal{display:none;position:fixed;inset:0;background:#0008;z-index:20;align-items:flex-end}.modal.open{display:flex}.sheet{background:#fff;width:100%;max-width:700px;margin:auto 0 0;border-radius:18px 18px 0 0;padding:20px;max-height:90vh;overflow-y:auto;padding-bottom:calc(25px + env(safe-area-inset-bottom))}#login{max-width:500px;margin:28px auto;padding:18px}.status{padding:10px;border-radius:9px;background:#e7eef3;margin:10px 0;font-size:13px}.hidden,[hidden]{display:none!important}#printArea{display:none}.local-select-row{display:flex;gap:5px}.local-select-row select{flex:1}.local-select-row button{white-space:nowrap;padding:8px;font-size:11px}.entry-mode{display:flex;gap:8px;margin:8px 0 12px}.entry-mode button{flex:1}.entry-mode button.selected{background:#123b5d;color:#fff}.monthly-days{max-height:42vh;overflow-y:auto;border:1px solid #e1e7ec;border-radius:9px;margin-top:8px}.monthly-day{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px;padding:7px 10px;border-bottom:1px solid #edf0f2}.monthly-day label{margin:0;font-size:13px}.monthly-day input{padding:8px}#saveBtn{flex:1;min-height:44px}.stats .status{margin:0}.statvalue{font-size:21px;font-weight:bold;color:#123b5d}.period-buttons{display:flex;gap:6px;margin:10px 0}.period-buttons button{flex:1}.curiosity-rank-row{padding:8px 0;border-bottom:1px solid #e5edf2}.curiosity-ranking-list{margin-top:10px}.curiosity-search{flex:1;min-width:160px}.section-title{margin:0 0 8px;color:#123b5d}.analysis-note{font-size:12px;color:#697780;margin:6px 0 0}@media(max-width:420px){main{padding:9px}.sheet{padding:16px}.monthly-day{grid-template-columns:.8fr 1.2fr}.chartbox{height:280px}}
+@media print{body{background:#fff;color:#000}body *{visibility:hidden!important}#printArea,#printArea *{visibility:visible!important}#printArea{display:block!important;position:absolute;left:0;top:0;width:100%;padding:12px}#printArea h1{font-size:20px}#printArea p{font-size:12px}#printArea table{font-size:11px}#printArea th,#printArea td{padding:6px;border:1px solid #bbb}#printArea .print-summary{margin:12px 0;font-weight:bold}@page{size:A4 portrait;margin:12mm}}
+</style></head><body>
 <header><h1>🌧️ Pluviômetros</h1><p>Controle e histórico de chuvas</p></header>
-
-<section id="login" class="card">
-<h2>Acesso ao sistema</h2><p>Entre com sua conta Google autorizada pelo administrador.</p>
-<button id="loginBtn">Entrar com Google</button><div id="loginMsg" class="status">Aguardando acesso.</div>
-</section>
-
-<div id="app" class="hidden">
-<nav>
-<button id="navReg" class="active" onclick="tab('reg')">Início</button>
-<button id="navTodos" onclick="tab('todos')">Todos os registros</button>
-<button id="navGra" onclick="tab('gra')">Análise</button>
-<button id="navCur" onclick="tab('cur')">Curiosidades</button>
-<button id="navAdm" class="hidden" onclick="tab('adm')">Acessos</button>
-</nav>
-<main>
-<div class="card"><div class="row"><div><strong id="userLabel"></strong><div class="muted" id="roleLabel"></div></div><button class="secondary" id="logoutBtn">Sair</button></div>
-<div id="syncMsg" class="muted" style="margin-top:8px">Conectando...</div></div>
-
-<section id="reg" class="tab active">
-<div id="cards"></div>
-<div class="card"><h3>Importar registros deste aparelho</h3>
-<p class="muted">Use uma vez para copiar para a nuvem os registros antigos salvos neste navegador. Registros com o mesmo identificador não serão duplicados.</p>
-<button id="importBtn" class="secondary">Importar dados antigos</button><div id="importMsg" class="muted"></div></div>
-</section>
-
-<section id="todos" class="tab">
-<div class="card"><h3>Todos os registros</h3><p class="muted">Os registros ficam guardados na nuvem. Selecione quando quiser visualizar o histórico, organizado por ano e mês.</p>
-<button type="button" class="secondary" id="toggleRecordsBtn" onclick="toggleRecords()">Aparecer registros</button>
-<div id="recordsContainer" class="hidden" style="margin-top:14px"></div></div>
-<div class="card"><h3>Imprimir relatório anual</h3><p class="muted">Gere um relatório para imprimir ou salvar em PDF, com os registros do ano escolhido e os totais mensais.</p>
-<div class="filters"><div><label>Ano</label><select id="printYear"></select></div><div><label>Pluviômetro</label>
-<select id="printLocal"><option value="Todos">Todos os pluviômetros</option><option>Beira Rio</option><option>Vista Alegre</option><option>Sítio Rancho Alegre</option></select></div></div>
-<div class="actions"><button onclick="printYearRecords()">Imprimir / Salvar em PDF</button></div></div>
-</section>
-
-<section id="gra" class="tab"><div class="card"><h3>Gráficos e análises</h3>
-<div class="filters">
-<div><label>Pluviômetro</label><div class="local-select-row">
-<select id="gLocal" onchange="setIndividualLocal()"><option>Beira Rio</option><option>Vista Alegre</option><option>Sítio Rancho Alegre</option></select>
-<button type="button" class="secondary" id="allLocalsBtn" onclick="setAllLocals()">Todos juntos</button>
-</div></div>
-<div><label>Análise</label><select id="gPeriodo" onchange="draw()">
-<option value="anual">Anual</option><option value="mensal">Mensal</option><option value="diaria">Diário</option></select></div>
-</div>
-<div class="filters">
-<div id="yearFilter"><label>Ano</label><select id="gAno" onchange="draw()"></select></div>
-<div id="monthFilter" style="display:none"><label>Mês para comparar</label><select id="gMes" onchange="draw()">
-<option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option><option value="04">Abril</option>
-<option value="05">Maio</option><option value="06">Junho</option><option value="07">Julho</option><option value="08">Agosto</option>
-<option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
-</select></div>
-<div id="sortFilter"><label>Organizar resultados</label><select id="gOrdem" onchange="draw()"></select></div></div>
-<label>Tipo de gráfico</label><select id="gTipo" onchange="draw()"><option value="bar">Barras</option><option value="line">Linhas</option><option value="pie">Pizza</option></select>
-<div class="chartbox"><canvas id="chart"></canvas></div><div id="chartSummary" class="status"></div>
-<h3>Valores em tabela</h3><div class="tablewrap"><table><thead><tr><th>Período</th><th>Chuva (mm)</th></tr></thead><tbody id="chartTable"></tbody></table></div>
-</div></section>
-
-<section id="cur" class="tab">
-<div class="card"><h3>🌦️ Curiosidades das chuvas</h3>
-<p class="muted">Descubra padrões e recordes calculados automaticamente a partir dos registros salvos no sistema.</p>
-<label>Pluviômetro</label><select id="curLocal" onchange="renderCuriosities()"><option value="Todos">Todos os pluviômetros</option><option>Beira Rio</option><option>Vista Alegre</option><option>Sítio Rancho Alegre</option></select>
-<div id="curiosityCards" style="margin-top:14px"></div>
-</div></section>
-
-<section id="adm" class="tab"><div class="card"><h3>Autorizar acesso</h3>
-<p class="muted">Somente o administrador pode cadastrar e remover contas autorizadas.</p>
-<label>Endereço Gmail</label><input id="newEmail" type="email" placeholder="pessoa@gmail.com">
-<div class="actions"><button id="addEmailBtn">Autorizar e-mail</button></div><div id="adminMsg" class="muted"></div></div>
-<div class="card"><h3>Contas autorizadas</h3><div id="authorizedList" class="muted">Carregando...</div></div></section>
-</main></div>
-
-<div id="printArea"></div>
-<div class="modal" id="modal"><div class="sheet">
-<h2 id="modalTitle">Novo registro</h2><input type="hidden" id="editId">
-<label>Pluviômetro</label><select id="local"><option>Beira Rio</option><option>Vista Alegre</option><option>Sítio Rancho Alegre</option></select>
-<label>Tipo de registro</label>
-<div class="entry-mode">
-<button type="button" id="dailyModeBtn" class="selected" onclick="setEntryMode('daily')">Registro diário</button>
-<button type="button" id="monthlyModeBtn" class="secondary" onclick="setEntryMode('monthly')">Registro mensal</button>
-</div>
-<div id="dailyEntry">
-<label>Data</label><input type="date" id="date"><label>Chuva (mm)</label><input type="number" id="rain" min="0" step="0.1">
-</div>
-<div id="monthlyEntry" class="hidden">
-<label>Mês e ano</label><input type="month" id="entryMonth">
-<p class="muted">Preencha a chuva de cada dia. Deixe em branco os dias sem registro. Se já existir um registro único para o mesmo pluviômetro e dia, o valor será atualizado.</p>
-<div id="monthlyDays" class="monthly-days"></div>
-</div>
-<label>Observação</label><input id="note" placeholder="Opcional">
-<div class="actions">
-<button id="saveBtn" type="button" onclick="save()">Salvar registro diário</button>
-<button class="secondary" type="button" onclick="closeModal()">Cancelar</button>
-</div>
-</div></div>
-
+<section id="login" class="card"><h2>Acesso ao sistema</h2><p>Entre com sua conta Google autorizada pelo administrador.</p><button id="loginBtn">Entrar com Google</button><div id="loginMsg" class="status">Aguardando acesso.</div></section>
+<div id="app" class="hidden"><nav><button id="navReg" class="active" onclick="tab('reg')">Início</button><button id="navTodos" onclick="tab('todos')">Todos os registros</button><button id="navGra" onclick="tab('gra')">Análise</button><button id="navCur" onclick="tab('cur')">Curiosidades</button><button id="navAdm" class="hidden" onclick="tab('adm')">Acessos</button></nav><main>
+<div class="card"><div class="row"><div><strong id="userLabel"></strong><div class="muted" id="roleLabel"></div></div><button class="secondary" id="logoutBtn">Sair</button></div><div id="syncMsg" class="muted">Conectando...</div></div>
+<section id="reg" class="tab active"><div id="cards"></div><div class="card"><h3>Importar registros deste aparelho</h3><p class="muted">Copie para a nuvem os registros antigos deste navegador. Identificadores existentes não serão duplicados.</p><button id="importBtn" class="secondary">Importar dados antigos</button><div id="importMsg" class="muted"></div></div></section>
+<section id="todos" class="tab"><div class="card"><h3>Todos os registros</h3><p class="muted">Histórico na nuvem, organizado por ano e mês.</p><button class="secondary" id="toggleRecordsBtn" onclick="toggleRecords()">Aparecer registros</button><div id="recordsContainer" class="hidden" style="margin-top:14px"></div></div>
+<div class="card"><h3>Imprimir relatório anual</h3><p class="muted">Imprima ou salve em PDF os registros e totais mensais.</p><div class="filters"><div><label>Ano</label><select id="printYear"></select></div><div><label>Pluviômetro</label><select id="printLocal"><option value="Todos">Todos os pluviômetros</option><option>Beira Rio</option><option>Vista Alegre</option><option>Sítio Rancho Alegre</option></select></div></div><div class="actions"><button onclick="printYearRecords()">Imprimir / Salvar em PDF</button></div></div></section>
+<section id="gra" class="tab">
+<div class="card"><h2 class="section-title">📊 Análise das chuvas</h2><p class="muted">Explore os acumulados e compare os períodos.</p><label for="gLocal">1. Pluviômetro</label><select id="gLocal"><option value="Todos">Todos juntos</option><option>Beira Rio</option><option>Vista Alegre</option><option>Sítio Rancho Alegre</option></select></div>
+<div class="card"><h3 class="section-title">2. Período de análise</h3><div class="period-buttons"><button id="periodAnual" class="selected" onclick="changePeriod('anual')">Anual</button><button id="periodMensal" class="secondary" onclick="changePeriod('mensal')">Mensal</button><button id="periodDiario" class="secondary" onclick="changePeriod('diaria')">Diário</button></div>
+<select id="gPeriodo" class="hidden"><option value="anual">Anual</option><option value="mensal">Mensal</option><option value="diaria">Diário</option></select>
+<div class="filters"><div id="yearFilter"><label for="gAno">Ano</label><select id="gAno"></select></div><div id="monthFilter"><label for="gMes">Mês</label><select id="gMes"><option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option><option value="04">Abril</option><option value="05">Maio</option><option value="06">Junho</option><option value="07">Julho</option><option value="08">Agosto</option><option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select></div></div>
+<label for="gOrdem">Ordenar resultados</label><select id="gOrdem"></select><label for="gTipo">Tipo de gráfico</label><select id="gTipo"><option value="bar">Barras</option><option value="line">Linhas</option><option value="pie">Pizza</option></select></div>
+<div class="card"><h3 class="section-title">3. Resumo</h3><div id="analysisStats" class="stats"></div><div class="chartbox"><canvas id="chart"></canvas></div><div id="chartSummary" class="status"></div></div>
+<div class="card"><h3 class="section-title">4. Dados detalhados</h3><div class="tablewrap"><table><thead><tr><th>Período</th><th>Chuva (mm)</th></tr></thead><tbody id="chartTable"></tbody></table></div></div></section>
+<section id="cur" class="tab"><div class="card"><h3>🌦️ Curiosidades das chuvas</h3><p class="muted">Padrões e recordes calculados a partir dos registros salvos.</p><label for="curLocal">Pluviômetro</label><select id="curLocal"><option value="Todos">Todos os pluviômetros</option><option>Beira Rio</option><option>Vista Alegre</option><option>Sítio Rancho Alegre</option></select><div id="curiosityCards" style="margin-top:14px"></div></div></section>
+<section id="adm" class="tab"><div class="card"><h3>Autorizar acesso</h3><p class="muted">Somente o administrador pode cadastrar e remover contas autorizadas.</p><label>Endereço Gmail</label><input id="newEmail" type="email" placeholder="pessoa@gmail.com"><div class="actions"><button id="addEmailBtn">Autorizar e-mail</button></div><div id="adminMsg" class="muted"></div></div><div class="card"><h3>Contas autorizadas</h3><div id="authorizedList" class="muted">Carregando...</div></div></section>
+</main></div><div id="printArea"></div>
+<div class="modal" id="modal"><div class="sheet"><h2 id="modalTitle">Novo registro</h2><input type="hidden" id="editId"><label>Pluviômetro</label><select id="local"><option>Beira Rio</option><option>Vista Alegre</option><option>Sítio Rancho Alegre</option></select><label>Tipo de registro</label><div class="entry-mode"><button type="button" id="dailyModeBtn" class="selected" onclick="setEntryMode('daily')">Registro diário</button><button type="button" id="monthlyModeBtn" class="secondary" onclick="setEntryMode('monthly')">Registro mensal</button></div><div id="dailyEntry"><label>Data</label><input type="date" id="date"><p class="muted">Data inicial: ontem. Você pode alterá-la.</p><label>Chuva (mm)</label><input type="number" id="rain" min="0" step="0.1"></div><div id="monthlyEntry" class="hidden"><label>Mês e ano</label><input type="month" id="entryMonth"><p class="muted">Preencha a chuva de cada dia. Deixe em branco os dias sem registro. Se existir um único registro para o mesmo local e dia, o valor será atualizado.</p><div id="monthlyDays" class="monthly-days"></div></div><label>Observação</label><input id="note" placeholder="Opcional"><div class="actions"><button id="saveBtn" type="button" onclick="save()">Salvar registro diário</button><button class="secondary" type="button" onclick="closeModal()">Cancelar</button></div></div></div>
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,collection,doc,getDoc,setDoc,deleteDoc,onSnapshot,getDocs} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-
-const firebaseConfig={
- apiKey:"AIzaSyDDGpnqNB6dYEv4q2doHxLJYCx0d7mODhk",
- authDomain:"sistema-pluviometros.firebaseapp.com",
- projectId:"sistema-pluviometros",
- storageBucket:"sistema-pluviometros.firebasestorage.app",
- messagingSenderId:"435031007818",
- appId:"1:435031007818:web:b18dcfcd9c4f9e434dfcb3"
-};
-const ADMIN_EMAIL="geancarlords@gmail.com".toLowerCase();
-const appFirebase=initializeApp(firebaseConfig),auth=getAuth(appFirebase),db=getFirestore(appFirebase);
-const provider=new GoogleAuthProvider(),KEY="pluv_v2";
-let currentUser=null,isAdmin=false,data=[],chart=null,stopRecords=null,allLocals=false,recordsVisible=false;
-const $=id=>document.getElementById(id);
-const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
-const msg=(id,text)=>{$(id).textContent=text};
-
-$("loginBtn").addEventListener("click",async()=>{msg("loginMsg","Abrindo o acesso Google...");try{await signInWithPopup(auth,provider)}catch(e){msg("loginMsg","Não foi possível entrar: "+e.message)}});
-$("logoutBtn").addEventListener("click",()=>signOut(auth));
-$("addEmailBtn").addEventListener("click",addAuthorizedEmail);
-$("importBtn").addEventListener("click",importOldRecords);
-
-onAuthStateChanged(auth,async user=>{
- if(stopRecords){stopRecords();stopRecords=null}
- if(!user){currentUser=null;isAdmin=false;data=[];if(chart){chart.destroy();chart=null}
-  $("login").classList.remove("hidden");$("app").classList.add("hidden");msg("loginMsg","Entre com sua conta Google autorizada.");return}
- currentUser=user;const email=(user.email||"").toLowerCase();isAdmin=email===ADMIN_EMAIL;
- try{
-  const allowedDoc=await getDoc(doc(db,"autorizados",email));
-  if(!isAdmin&&!allowedDoc.exists()){await signOut(auth);msg("loginMsg","Acesso não autorizado. Peça ao administrador para cadastrar seu Gmail.");return}
-  $("login").classList.add("hidden");$("app").classList.remove("hidden");
-  $("userLabel").textContent=user.email||"Conta Google";$("roleLabel").textContent=isAdmin?"Administrador":"Usuário autorizado";
-  $("navAdm").classList.toggle("hidden",!isAdmin);msg("syncMsg","Sincronizando registros com a nuvem...");
-  stopRecords=onSnapshot(collection(db,"registros"),snap=>{
-   data=snap.docs.map(d=>({id:d.id,...d.data()}));refreshChartYears();render();
-   if($("gra").classList.contains("active"))draw();if($("cur").classList.contains("active"))renderCuriosities();
-   msg("syncMsg","Sincronizado • alterações compartilhadas em tempo real.");
-  },err=>msg("syncMsg","Erro ao sincronizar: "+err.message));
-  if(isAdmin)loadAuthorizedEmails();
- }catch(e){await signOut(auth);msg("loginMsg","Erro ao verificar autorização: "+e.message)}
-});
-
-function tab(x){
- document.querySelectorAll(".tab").forEach(e=>e.classList.remove("active"));$(x).classList.add("active");
- document.querySelectorAll("nav button").forEach(e=>e.classList.remove("active"));
- const ids={reg:"navReg",todos:"navTodos",gra:"navGra",cur:"navCur",adm:"navAdm"};if(ids[x])$(ids[x]).classList.add("active");
- if(x==="gra")draw();if(x==="cur")renderCuriosities();
-}
-let entryMode="daily";
-function setEntryMode(mode){
- entryMode=mode;
- $("dailyEntry").classList.toggle("hidden",mode!=="daily");
- $("monthlyEntry").classList.toggle("hidden",mode!=="monthly");
- $("dailyModeBtn").classList.toggle("selected",mode==="daily");
- $("dailyModeBtn").classList.toggle("secondary",mode!=="daily");
- $("monthlyModeBtn").classList.toggle("selected",mode==="monthly");
- $("monthlyModeBtn").classList.toggle("secondary",mode!=="monthly");
- $("saveBtn").textContent=mode==="monthly"?"Salvar registros do mês":"Salvar registro diário";
- if(mode==="monthly")buildMonthlyDays();
-}
-function buildMonthlyDays(){
- const value=$("entryMonth").value;
- if(!/^\d{4}-\d{2}$/.test(value)){$("monthlyDays").innerHTML='<p class="muted" style="padding:10px">Escolha o mês e o ano para exibir os dias.</p>';return}
- const [year,month]=value.split("-").map(Number),count=new Date(year,month,0).getDate();
- const local=$("local").value;
- let html="";
- for(let day=1;day<=count;day++){
-  const date=`${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
-  const existing=data.find(x=>x.local===local&&x.date===date);
-  const val=existing?String(existing.mm):"";
-  html+=`<div class="monthly-day"><label for="monthDay${day}">${String(day).padStart(2,"0")}/${String(month).padStart(2,"0")}/${year}</label>
-  <input id="monthDay${day}" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Chuva em mm" value="${escapeHtml(val)}"></div>`;
- }
- $("monthlyDays").innerHTML=html;
-}
-$("entryMonth").addEventListener("change",buildMonthlyDays);
-$("local").addEventListener("change",()=>{if(entryMode==="monthly")buildMonthlyDays()});
-function openNew(){
- $("modalTitle").textContent="Novo registro";$("editId").value="";$("local").value="Beira Rio";
- $("date").value=today();$("rain").value="";$("note").value="";
- const d=new Date();$("entryMonth").value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
- setEntryMode("daily");$("modal").classList.add("open");
-}
-function edit(id){
- const x=data.find(a=>a.id===id);if(!x)return;
- $("modalTitle").textContent="Alterar registro";$("editId").value=id;$("local").value=x.local;
- $("date").value=x.date;$("rain").value=x.mm;$("note").value=x.note||"";
- setEntryMode("daily");$("modal").classList.add("open");
-}
-function closeModal(){$("modal").classList.remove("open")}
-async function save(){
- try{
-  if(entryMode==="monthly"){
-   const monthValue=$("entryMonth").value;
-   if(!/^\d{4}-\d{2}$/.test(monthValue))return alert("Escolha o mês e o ano.");
-   const [year,month]=monthValue.split("-").map(Number),count=new Date(year,month,0).getDate();
-   const local=$("local").value,note=$("note").value;
-   const entries=[];
-   for(let day=1;day<=count;day++){
-    const field=$(`monthDay${day}`);
-    if(!field)continue;
-    const raw=field.value.trim();
-    if(raw==="")continue;
-    const mm=Number(raw);
-    if(!Number.isFinite(mm)||mm<0)return alert(`Confira o valor do dia ${day}. Use um número igual ou maior que zero.`);
-    const date=`${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
-    entries.push({date,mm});
-   }
-   if(!entries.length)return alert("Preencha a chuva de pelo menos um dia.");
-   if(!confirm(`Salvar ${entries.length} dia(s) de chuva para ${local} em ${monthValue}?`))return;
-   let saved=0;
-   for(const item of entries){
-    const matches=data.filter(x=>x.local===local&&x.date===item.date);
-    const old=matches.length===1?matches[0]:null;
-    const id=old?old.id:(crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${item.date}`);
-    const obj={local,date:item.date,mm:item.mm,note,createdBy:old?.createdBy||currentUser.uid,updatedAt:new Date().toISOString()};
-    await setDoc(doc(db,"registros",id),obj,{merge:true});saved++;
-   }
-   alert(`${saved} dia(s) salvo(s) com sucesso.`);closeModal();return;
-  }
-  const mm=parseFloat($("rain").value);if(isNaN(mm)||mm<0)return alert("Digite uma quantidade válida.");
-  if(!$("date").value)return alert("Escolha uma data.");
-  const id=$("editId").value||(crypto.randomUUID?crypto.randomUUID():Date.now().toString()),old=data.find(x=>x.id===id);
-  const obj={local:$("local").value,date:$("date").value,mm,note:$("note").value,createdBy:old?.createdBy||currentUser.uid,updatedAt:new Date().toISOString()};
-  await setDoc(doc(db,"registros",id),obj,{merge:true});closeModal();
- }catch(e){alert("Não foi possível salvar: "+e.message)}
-}
-async function del(id){if(!confirm("Excluir este registro compartilhado?"))return;try{await deleteDoc(doc(db,"registros",id))}catch(e){alert("Não foi possível excluir: "+e.message)}}
-function render(){
- let html="";const now=new Date(),currentMonth=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
- ["Beira Rio","Vista Alegre","Sítio Rancho Alegre"].forEach(n=>{
-  const total=data.filter(x=>x.local===n&&(x.date||"").slice(0,7)===currentMonth).reduce((s,x)=>s+(Number(x.mm)||0),0);
-  html+=`<div class="card"><div class="row"><div><div class="name">${n}</div><div class="muted">Chuva neste mês</div></div>
-  <div><span class="mm">${total.toLocaleString("pt-BR",{maximumFractionDigits:1})}</span> mm</div></div>
-  <div class="actions"><button onclick="openNewFor('${n}')">Registrar</button></div></div>`;
- });
- $("cards").innerHTML=html;
- renderRecords();
-}
-function toggleRecords(){
- recordsVisible=!recordsVisible;
- $("recordsContainer").classList.toggle("hidden",!recordsVisible);
- $("toggleRecordsBtn").textContent=recordsVisible?"Ocultar registros":"Aparecer registros";
- if(recordsVisible)renderRecords();
-}
-function renderRecords(){
- if(!recordsVisible)return;
- const container=$("recordsContainer");
- const valid=data.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date||""));
- if(!valid.length){container.innerHTML='<p class="muted">Nenhum registro encontrado.</p>';return;}
- const months=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
- const years=[...new Set(valid.map(x=>x.date.slice(0,4)))].sort((a,b)=>Number(b)-Number(a));
- container.innerHTML=years.map(year=>{
-  const yearRows=valid.filter(x=>x.date.startsWith(year+"-") );
-  const yearTotal=yearRows.reduce((sum,x)=>sum+(Number(x.mm)||0),0);
-  const monthBlocks=Array.from({length:12},(_,i)=>{
-   const month=String(i+1).padStart(2,"0"),rows=yearRows.filter(x=>x.date.slice(5,7)===month).sort((a,b)=>b.date.localeCompare(a.date)||(a.local||"").localeCompare(b.local||""));
-   if(!rows.length)return "";
-   const total=rows.reduce((sum,x)=>sum+(Number(x.mm)||0),0);
-   return `<details class="record-month"><summary>${months[i]} • ${rows.length} registro(s) • ${total.toLocaleString("pt-BR",{maximumFractionDigits:1})} mm</summary>
-    <div class="tablewrap"><table><thead><tr><th>Data</th><th>Local</th><th>Chuva</th><th>Ações</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${x.date.split("-").reverse().join("/")}</td><td>${escapeHtml(x.local||"")}</td><td>${Number(x.mm||0).toLocaleString("pt-BR")} mm</td><td><button class="secondary" onclick="edit('${x.id}')">Editar</button> <button class="danger" onclick="del('${x.id}')">Excluir</button></td></tr>`).join("")}</tbody></table></div></details>`;
-  }).join("");
-  return `<details class="record-year" open><summary><strong>${year}</strong> • ${yearRows.length} registro(s) • Total: ${yearTotal.toLocaleString("pt-BR",{maximumFractionDigits:1})} mm</summary>${monthBlocks}</details>`;
- }).join("");
-}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-
-function setAllLocals(){allLocals=!allLocals;$("allLocalsBtn").textContent=allLocals?"Todos juntos ✓":"Todos juntos";draw()}
-function setIndividualLocal(){allLocals=false;$("allLocalsBtn").textContent="Todos juntos";draw()}
-
-function setSortOptions(mode,yearAll=false){
- const select=$("gOrdem"),old=select.value;
- let opts=[];
- if(mode==="anual"|| (mode==="mensal"&&yearAll)) opts=[
-  ["chuva_asc","Quantidade de chuva (crescente)"],["chuva_desc","Quantidade de chuva (decrescente)"],
-  ["ano_asc","Ano (crescente)"],["ano_desc","Ano (decrescente)"]
- ];
- else if(mode==="mensal") opts=[["mes_asc","Janeiro a dezembro"],["chuva_asc","Quantidade de chuva (crescente)"],["chuva_desc","Quantidade de chuva (decrescente)"]];
- else opts=[["dia_asc","Dia (crescente)"],["chuva_asc","Quantidade de chuva (crescente)"],["chuva_desc","Quantidade de chuva (decrescente)"]];
- select.innerHTML=opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
- if(opts.some(x=>x[0]===old))select.value=old;
-}
-function draw(){
- const local=allLocals?"Todos":$("gLocal").value,mode=$("gPeriodo").value,type=$("gTipo").value;
- if(mode==="diaria"&&$("gAno").value==="TODOS")$("gAno").value=String(new Date().getFullYear());
- const year=$("gAno").value||String(new Date().getFullYear()),month=$("gMes").value||String(new Date().getMonth()+1).padStart(2,"0"),order=$("gOrdem").value;
- const names=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
- const arr=data.filter(x=>(local==="Todos"||x.local===local)&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||""));
- let labels=[],values=[],title="",total=0,rows=[];
- $("yearFilter").style.display=mode==="anual"?"none":"block";
- $("monthFilter").style.display=(mode==="diaria"||(mode==="mensal"&&year==="TODOS"))?"block":"none";
- setSortOptions(mode,year==="TODOS");
- if(mode==="anual"){
-  const years=[...new Set(arr.map(x=>x.date.slice(0,4)))];
-  rows=years.map(y=>({label:y,year:y,total:arr.filter(x=>x.date.startsWith(y+"-")).reduce((s,x)=>s+(Number(x.mm)||0),0)}));
-  rows.sort((a,b)=>order==="chuva_asc"?a.total-b.total:order==="ano_asc"?Number(a.year)-Number(b.year):order==="ano_desc"?Number(b.year)-Number(a.year):b.total-a.total||Number(b.year)-Number(a.year));
-  title=`Totais anuais de chuva${local==="Todos"?" — todos os pluviômetros":" — "+local}`;
- }else if(mode==="mensal"&&year!=="TODOS"){
-  rows=names.map((name,i)=>({label:name,month:i+1,total:arr.filter(x=>x.date.slice(0,4)===year&&Number(x.date.slice(5,7))===i+1).reduce((s,x)=>s+(Number(x.mm)||0),0)}));
-  rows.sort((a,b)=>order==="chuva_asc"?a.total-b.total:order==="chuva_desc"?b.total-a.total:a.month-b.month);
-  title=`Totais mensais de ${year}`;
- }else if(mode==="mensal"){
-  rows=[...new Set(arr.map(x=>x.date.slice(0,4)))].map(y=>({label:y,year:y,total:arr.filter(x=>x.date.startsWith(y+"-")&&x.date.slice(5,7)===month).reduce((s,x)=>s+(Number(x.mm)||0),0)}));
-  rows.sort((a,b)=>order==="chuva_asc"?a.total-b.total:order==="ano_asc"?Number(a.year)-Number(b.year):order==="ano_desc"?Number(b.year)-Number(a.year):b.total-a.total||Number(b.year)-Number(a.year));
-  title=`Comparação de ${names[Number(month)-1]} entre os anos`;
- }else{
-  const days=new Date(Number(year),Number(month),0).getDate();
-  rows=Array.from({length:days},(_,i)=>{const day=String(i+1).padStart(2,"0"),date=`${year}-${month}-${day}`;return {label:day,day:i+1,total:arr.filter(x=>x.date===date).reduce((s,x)=>s+(Number(x.mm)||0),0)}});
-  rows.sort((a,b)=>order==="chuva_asc"?a.total-b.total:order==="chuva_desc"?b.total-a.total:a.day-b.day);
-  title=`Chuva diária — ${names[Number(month)-1]} de ${year}`;
- }
- labels=rows.map(x=>x.label);values=rows.map(x=>x.total);total=values.reduce((a,b)=>a+b,0);
- if(chart)chart.destroy();
- const options={responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:title},legend:{display:type==="pie"}}};
- if(type!=="pie")options.scales={y:{beginAtZero:true,title:{display:true,text:"Milímetros (mm)"}}};
- chart=new Chart($("chart").getContext("2d"),{type,data:{labels,datasets:[{label:"Chuva (mm)",data:values,borderWidth:2,tension:.25}]},options});
- $("chartSummary").textContent=`${title}. Acumulado nos períodos exibidos: ${total.toLocaleString("pt-BR",{maximumFractionDigits:1})} mm.`;
- $("chartTable").innerHTML=rows.length?rows.map(x=>`<tr><td>${x.label}</td><td>${x.total.toLocaleString("pt-BR",{maximumFractionDigits:1})} mm</td></tr>`).join(""):'<tr><td colspan="2">Nenhum dado encontrado para este filtro.</td></tr>';
-}
-
-$("curLocal")?.addEventListener("change",renderCuriosities);
-
-function renderCuriosities(){
- const box=$("curiosityCards");if(!box)return;
- const localSelect=$("curLocal");
- const local=localSelect?.value||"Todos";
- // Normaliza o nome do pluviômetro para evitar diferenças de acento, espaços
- // ou nomes de campo vindos de registros antigos/importados.
- const normalizeLocal=value=>String(value||"").trim().toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ");
- const valid=data.filter(x=>{
-  const savedLocal=x.local??x.pluviometro??x.site??x.nomeLocal??"";
-  const sameLocal=local==="Todos"||normalizeLocal(savedLocal)===normalizeLocal(local);
-  return sameLocal&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")&&Number.isFinite(Number(x.mm));
- });
- if(!valid.length){box.innerHTML='<div class="status">Ainda não há registros suficientes para mostrar curiosidades.</div>';return;}
- const fmt=n=>Number(n||0).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+" mm";
- const months=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
- const daily=new Map();valid.forEach(x=>{const key=x.date;daily.set(key,(daily.get(key)||0)+(Number(x.mm)||0));});
- const rainyDays=[...daily.entries()].filter(([d,v])=>v>0),calendar=new Map();
- rainyDays.forEach(([date,value])=>{const md=date.slice(5),year=date.slice(0,4);if(!calendar.has(md))calendar.set(md,{years:new Set(),total:0});const o=calendar.get(md);o.years.add(year);o.total+=value;});
- const byMostYears=[...calendar.entries()].sort((a,b)=>b[1].years.size-a[1].years.size||b[1].total-a[1].total||a[0].localeCompare(b[0]));
- const byCalendarTotal=[...calendar.entries()].sort((a,b)=>b[1].total-a[1].total||b[1].years.size-a[1].years.size||a[0].localeCompare(b[0]));
- const dateLabel=md=>{const [m,d]=md.split("-");return `${Number(d)} de ${months[Number(m)-1]}`;};
- const freq=new Map();valid.filter(x=>Number(x.mm)>0).forEach(x=>{const k=(Math.round(Number(x.mm)*10)/10).toFixed(1);freq.set(k,(freq.get(k)||0)+1);});
- const byFreq=[...freq.entries()].sort((a,b)=>b[1]-a[1]||Number(a[0])-Number(b[0]));
- const byWettest=[...daily.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
- const yearly=new Map();valid.forEach(x=>{const y=x.date.slice(0,4);yearly.set(y,(yearly.get(y)||0)+(Number(x.mm)||0));});
- const byYear=[...yearly.entries()].sort((a,b)=>b[1]-a[1]||Number(b[0])-Number(a[0]));
- const monthly=new Map();valid.forEach(x=>{const m=x.date.slice(5,7);monthly.set(m,(monthly.get(m)||0)+(Number(x.mm)||0));});
- const byMonth=[...monthly.entries()].sort((a,b)=>b[1]-a[1]||Number(a[0])-Number(b[0]));
- const rainyCount=rainyDays.length,allCount=daily.size;let rankId=0;
- const card=(emoji,title,value,detail,ranking,formatRow)=>{
-  const id=`curRank${++rankId}`;let controls="",rows="";
-  if(ranking&&ranking.length){
-   controls=`<div style="margin-top:12px"><button type="button" class="secondary curiosity-more" data-target="${id}" aria-expanded="false">Mostrar mais dados</button></div>`;
-   const rankingRows=ranking.map((item,i)=>`<div class="curiosity-rank-row" style="padding:8px 0;border-bottom:1px solid #e5edf2"><strong>${i+1}º colocado — ${formatRow(item)}</strong></div>`).join("");
-   rows=`<div id="${id}" hidden style="margin-top:10px;padding:12px;background:#f4f8fb;border-radius:10px">
-    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
-     <input type="search" class="curiosity-search" placeholder="Procurar data, ano, mês, mm ou quantidade..." aria-label="Procurar no ranking" style="flex:1;min-width:190px">
-     <button type="button" class="secondary curiosity-show-all">Exibir todos os dados</button>
-    </div>
-    <div class="muted curiosity-search-hint">Use a busca para encontrar um dado específico ou toque em “Exibir todos os dados”.</div>
-    <div class="curiosity-ranking-list" hidden>${rankingRows}</div>
-   </div>`;
-  }
-  return `<div class="card" style="border:1px solid #e1e9ef;box-shadow:none;margin:10px 0"><div style="font-size:13px;color:#60717d">${emoji} ${title}</div><div style="font-size:20px;font-weight:800;color:#123b5d;margin:7px 0">${value}</div><div class="muted">${detail}</div>${controls}${rows}</div>`;
- };
- const localText=local==="Todos"?"somando os pluviômetros":`no ${local}`;
- const showDate=item=>`${dateLabel(item[0])} — ${item[1].years.size} ano(s) com chuva`;
- const showCalendarTotal=item=>`${dateLabel(item[0])} — ${fmt(item[1].total)} acumulados`;
- const showFreq=item=>`${fmt(Number(item[0]))} — apareceu ${item[1]} vez(es)`;
- const showWettest=item=>`${item[0].split("-").reverse().join("/")} — ${fmt(item[1])}`;
- const showYear=item=>`${item[0]} — ${fmt(item[1])}`;
- const showMonth=item=>`${months[Number(item[0])-1]} — ${fmt(item[1])}`;
- let html="";
- html+=card("📅","Dia do calendário em que mais anos tiveram chuva",byMostYears.length?dateLabel(byMostYears[0][0]):"—",byMostYears.length?`Choveu em ${byMostYears[0][1].years.size} ano(s) diferente(s), ${localText}.`:"Sem dados.",byMostYears,showDate);
- html+=card("🌧️","Dia do calendário com maior chuva acumulada entre os anos",byCalendarTotal.length?dateLabel(byCalendarTotal[0][0]):"—",byCalendarTotal.length?`${fmt(byCalendarTotal[0][1].total)} somados em todos os anos registrados, ${localText}.`:"Sem dados.",byCalendarTotal,showCalendarTotal);
- html+=card("🔁","Quantidade de chuva que mais aparece",byFreq.length?fmt(Number(byFreq[0][0])):"—",byFreq.length?`Aparece ${byFreq[0][1]} vez(es) nos registros com chuva acima de zero.`:"Ainda não há valores positivos registrados.",byFreq,showFreq);
- html+=card("🏆","Maior chuva registrada em um único dia",byWettest.length?fmt(byWettest[0][1]):"—",byWettest.length?`${byWettest[0][0].split("-").reverse().join("/")} • ${localText}.`:"Sem dados.",byWettest,showWettest);
- html+=card("📈","Ano com maior acumulado",byYear.length?byYear[0][0]:"—",byYear.length?`Total de ${fmt(byYear[0][1])}, ${localText}.`:"Sem dados.",byYear,showYear);
- html+=card("🗓️","Mês do ano com maior acumulado",byMonth.length?months[Number(byMonth[0][0])-1]:"—",byMonth.length?`Somando esse mês em todos os anos: ${fmt(byMonth[0][1])}, ${localText}.`:"Sem dados.",byMonth,showMonth);
- html+=card("☔","Dias com chuva registrados",`${rainyCount} de ${allCount} dia(s)`,`${localText}. Dias com valor maior que zero.`);
- box.innerHTML=html;
- box.querySelectorAll(".curiosity-more").forEach(button=>{
-  button.addEventListener("click",()=>{
-   const panel=document.getElementById(button.dataset.target);
-   if(!panel)return;
-   const opening=panel.hidden;
-   panel.hidden=!opening;
-   button.textContent=opening?"Ocultar opções":"Mostrar mais dados";
-   button.setAttribute("aria-expanded",String(opening));
-  });
- });
- box.querySelectorAll("[id^='curRank']").forEach(panel=>{
-  const search=panel.querySelector(".curiosity-search");
-  const list=panel.querySelector(".curiosity-ranking-list");
-  const hint=panel.querySelector(".curiosity-search-hint");
-  const showAll=panel.querySelector(".curiosity-show-all");
-  const rows=[...panel.querySelectorAll(".curiosity-rank-row")];
-  const normalize=value=>String(value||"").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(",",".").trim();
-  showAll?.addEventListener("click",()=>{
-   search.value="";
-   rows.forEach(row=>row.hidden=false);
-   list.hidden=false;
-   hint.textContent=`Exibindo todos os ${rows.length} resultados.`;
-  });
-  search?.addEventListener("input",()=>{
-   const term=normalize(search.value);
-   let count=0;
-   rows.forEach(row=>{
-    const match=!term||normalize(row.textContent).includes(term);
-    row.hidden=!match;
-    if(match)count++;
-   });
-   list.hidden=false;
-   hint.textContent=term?`${count} resultado(s) encontrado(s).`:"Digite para filtrar ou use “Exibir todos os dados”.";
-  });
- });
-}
-function refreshChartYears(){
- const years=[...new Set([String(new Date().getFullYear()),...data.map(x=>(x.date||"").slice(0,4)).filter(y=>/^\d{4}$/.test(y))])].sort();
- const g=$("gAno"),old=g.value;g.innerHTML='<option value="TODOS">Todos os anos</option>'+years.map(y=>`<option value="${y}">${y}</option>`).join("");if(old==="TODOS"||years.includes(old))g.value=old;else g.value=String(new Date().getFullYear());
- const p=$("printYear"),oldP=p.value;p.innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join("");if(years.includes(oldP))p.value=oldP;
-}
-function printYearRecords(){
- const year=$("printYear").value,local=$("printLocal").value;if(!year)return alert("Selecione um ano.");
- const names=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
- const rows=data.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")&&x.date.startsWith(year+"-")&&(local==="Todos"||x.local===local))
-  .sort((a,b)=>a.date.localeCompare(b.date)||(a.local||"").localeCompare(b.local||""));
- const total=rows.reduce((s,x)=>s+(Number(x.mm)||0),0),fmt=n=>Number(n||0).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1});
- const monthly=names.map((name,i)=>({name,total:rows.filter(x=>Number(x.date.slice(5,7))===i+1).reduce((s,x)=>s+(Number(x.mm)||0),0)}));
- const label=local==="Todos"?"Todos os pluviômetros":local;
- const detail=rows.length?rows.map(x=>`<tr><td>${x.date.split("-").reverse().join("/")}</td><td>${escapeHtml(x.local||"")}</td><td>${fmt(x.mm)} mm</td><td>${escapeHtml(x.note||"")}</td></tr>`).join(""):'<tr><td colspan="4">Nenhum registro encontrado para este filtro.</td></tr>';
- $("printArea").innerHTML=`<h1>Relatório anual de chuvas — ${year}</h1><p>${escapeHtml(label)} • Gerado em ${new Date().toLocaleDateString("pt-BR")}</p>
- <div class="print-summary">Total acumulado no ano: ${fmt(total)} mm • ${rows.length} registro(s)</div><h3>Totais por mês</h3>
- <table><thead><tr><th>Mês</th><th>Total (mm)</th></tr></thead><tbody>${monthly.map(m=>`<tr><td>${m.name}</td><td>${fmt(m.total)} mm</td></tr>`).join("")}</tbody></table>
- <h3 style="margin-top:18px">Registros detalhados</h3><table><thead><tr><th>Data</th><th>Pluviômetro</th><th>Chuva</th><th>Observação</th></tr></thead><tbody>${detail}</tbody></table>`;
- window.print();
-}
-async function addAuthorizedEmail(){
- const email=$("newEmail").value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return msg("adminMsg","Digite um e-mail válido.");
- if(email===ADMIN_EMAIL)return msg("adminMsg","Esse endereço já é o administrador principal.");
- try{await setDoc(doc(db,"autorizados",email),{email,authorizedBy:currentUser.email,createdAt:new Date().toISOString()});
-  $("newEmail").value="";msg("adminMsg","E-mail autorizado com sucesso.");loadAuthorizedEmails()
- }catch(e){msg("adminMsg","Erro ao autorizar: "+e.message)}
-}
-async function loadAuthorizedEmails(){
- try{const snap=await getDocs(collection(db,"autorizados")),emails=snap.docs.map(d=>d.id).sort();
-  $("authorizedList").innerHTML=emails.length?emails.map(e=>`<div class="row" style="padding:8px 0;border-bottom:1px solid #e3e8ec"><span>${escapeHtml(e)}</span><button class="danger" onclick="removeAuthorized('${encodeURIComponent(e)}')">Remover</button></div>`).join(""):"Nenhum e-mail adicional autorizado.";
- }catch(e){$("authorizedList").textContent="Não foi possível carregar a lista: "+e.message}
-}
-async function removeAuthorized(encoded){
- const email=decodeURIComponent(encoded);if(!confirm("Remover o acesso de "+email+"?"))return;
- try{await deleteDoc(doc(db,"autorizados",email));loadAuthorizedEmails()}catch(e){msg("adminMsg","Erro ao remover: "+e.message)}
-}
-async function importOldRecords(){
- let old=[];try{old=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return msg("importMsg","Não foi possível ler os dados antigos deste navegador.")}
- if(!old.length)return msg("importMsg","Não há registros antigos salvos neste navegador.");
- if(!confirm("Importar "+old.length+" registro(s) antigo(s) para a nuvem?"))return;
- let count=0;try{for(const x of old){const id=String(x.id||crypto.randomUUID()),ref=doc(db,"registros",id),existing=await getDoc(ref);
-  if(!existing.exists()){await setDoc(ref,{local:["Beira Rio","Vista Alegre","Sítio Rancho Alegre"].includes(x.local)?x.local:"Beira Rio",date:x.date,mm:Number(x.mm),note:x.note||"",createdBy:currentUser.uid,updatedAt:new Date().toISOString()});count++}}
-  msg("importMsg",count+" registro(s) importado(s). Os que já existiam foram ignorados.");
- }catch(e){msg("importMsg","Importação interrompida: "+e.message+". Tente novamente; os já importados não serão duplicados.")}
-}
-
-/* Inicializa os filtros de análise e os anos disponíveis. */
-refreshChartYears();
-$("gMes").value=String(new Date().getMonth()+1).padStart(2,"0");
-$("gPeriodo").value="anual";
-setSortOptions("anual");
-
-window.tab=tab;window.openNew=openNew;window.openNewFor=n=>{openNew();$("local").value=n};
-window.setEntryMode=setEntryMode;window.edit=edit;window.closeModal=closeModal;window.save=save;window.del=del;window.draw=draw;
-window.setAllLocals=setAllLocals;window.setIndividualLocal=setIndividualLocal;window.toggleRecords=toggleRecords;
-window.removeAuthorized=removeAuthorized;window.printYearRecords=printYearRecords;
-</script>
-</body>
-</html>
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {getFirestore,collection,doc,getDoc,setDoc,deleteDoc,onSnapshot,getDocs} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+const firebaseConfig={apiKey:"AIzaSyDDGpnqNB6dYEv4q2doHxLJYCx0d7mODhk",authDomain:"sistema-pluviometros.firebaseapp.com",projectId:"sistema-pluviometros",storageBucket:"sistema-pluviometros.firebasestorage.app",messagingSenderId:"435031007818",appId:"1:435031007818:web:b18dcfcd9c4f9e434dfcb3"};
+const ADMIN_EMAIL='geancarlords@gmail.com',app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),provider=new GoogleAuthProvider(),KEY='pluv_v2';
+const $=id=>document.getElementById(id),msg=(id,t)=>$(id).textContent=t,locals=['Beira Rio','Vista Alegre','Sítio Rancho Alegre'],months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+let currentUser=null,isAdmin=false,data=[],chart=null,stopRecords=null,recordsVisible=false,entryMode='daily';
+const today=()=>{const d=new Date();d.setDate(d.getDate()-1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:1});
+const norm=s=>String(s??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
+const loc=x=>x.local??x.pluviometro??x.site??x.nomeLocal??'';
+const valid=x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')&&Number.isFinite(Number(x.mm));
+const filtered=l=>data.filter(x=>valid(x)&&(l==='Todos'||norm(loc(x))===norm(l)));
+const sum=a=>a.reduce((s,x)=>s+(Number(x.mm)||0),0);
+$('loginBtn').onclick=async()=>{msg('loginMsg','Abrindo o acesso Google...');try{await signInWithPopup(auth,provider)}catch(e){msg('loginMsg','Não foi possível entrar: '+e.message)}};
+$('logoutBtn').onclick=()=>signOut(auth);$('addEmailBtn').onclick=addAuthorizedEmail;$('importBtn').onclick=importOldRecords;
+onAuthStateChanged(auth,async user=>{if(stopRecords){stopRecords();stopRecords=null}if(!user){currentUser=null;isAdmin=false;data=[];if(chart){chart.destroy();chart=null}$('login').classList.remove('hidden');$('app').classList.add('hidden');msg('loginMsg','Entre com sua conta Google autorizada.');return}
+currentUser=user;const email=(user.email||'').toLowerCase();isAdmin=email===ADMIN_EMAIL;
+try{const allowed=await getDoc(doc(db,'autorizados',email));if(!isAdmin&&!allowed.exists()){await signOut(auth);msg('loginMsg','Acesso não autorizado. Peça ao administrador para cadastrar seu Gmail.');return}
+$('login').classList.add('hidden');$('app').classList.remove('hidden');msg('userLabel',email);msg('roleLabel',isAdmin?'Administrador':'Usuário autorizado');$('navAdm').classList.toggle('hidden',!isAdmin);msg('syncMsg','Sincronizando registros com a nuvem...');
+stopRecords=onSnapshot(collection(db,'registros'),snap=>{data=snap.docs.map(d=>({...d.data(),id:d.id}));refreshChartYears();render();if($('gra').classList.contains('active'))draw();if($('cur').classList.contains('active'))renderCuriosities();msg('syncMsg','Sincronizado • alterações compartilhadas em tempo real.')},e=>msg('syncMsg','Erro ao sincronizar: '+e.message));if(isAdmin)loadAuthorizedEmails();
+}catch(e){await signOut(auth);msg('loginMsg','Erro ao verificar autorização: '+e.message)}});
+function tab(x){document.querySelectorAll('.tab').forEach(e=>e.classList.remove('active'));$(x).classList.add('active');document.querySelectorAll('nav button').forEach(e=>e.classList.remove('active'));$(({reg:'navReg',todos:'navTodos',gra:'navGra',cur:'navCur',adm:'navAdm'})[x]).classList.add('active');if(x==='gra')draw();if(x==='cur')renderCuriosities()}
+function setEntryMode(mode){entryMode=mode;$('dailyEntry').classList.toggle('hidden',mode!=='daily');$('monthlyEntry').classList.toggle('hidden',mode!=='monthly');for(const [id,m] of [['dailyModeBtn','daily'],['monthlyModeBtn','monthly']]){$(id).classList.toggle('selected',mode===m);$(id).classList.toggle('secondary',mode!==m)}msg('saveBtn',mode==='monthly'?'Salvar registros do mês':'Salvar registro diário');if(mode==='monthly')buildMonthlyDays()}
+function buildMonthlyDays(){const v=$('entryMonth').value;if(!/^\d{4}-\d{2}$/.test(v))return;const [y,m]=v.split('-').map(Number),count=new Date(y,m,0).getDate(),local=$('local').value;let h='';for(let d=1;d<=count;d++){const day=String(d).padStart(2,'0'),date=v+'-'+day,old=filtered(local).find(x=>x.date===date);h+=`<div class="monthly-day"><label for="monthDay${d}">${day}/${v.slice(5)}/${y}</label><input id="monthDay${d}" type="number" min="0" step="0.1" placeholder="Chuva em mm" value="${esc(old?.mm??'')}"></div>`}$('monthlyDays').innerHTML=h}
+$('entryMonth').onchange=buildMonthlyDays;$('local').onchange=()=>{if(entryMode==='monthly')buildMonthlyDays()};
+function openNewFor(n='Beira Rio'){msg('modalTitle','Novo registro');$('editId').value='';$('local').value=n;$('date').value=today();$('rain').value='';$('note').value='';$('entryMonth').value=today().slice(0,7);setEntryMode('daily');$('modal').classList.add('open')}
+function openNew(){openNewFor()}
+function edit(id){const x=data.find(a=>a.id===id);if(!x)return;msg('modalTitle','Alterar registro');$('editId').value=id;$('local').value=loc(x);$('date').value=x.date;$('rain').value=x.mm;$('note').value=x.note||'';setEntryMode('daily');$('modal').classList.add('open')}
+function closeModal(){$('modal').classList.remove('open')}
+const newId=()=>globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`;
+async function save(){try{const local=$('local').value,note=$('note').value;if(entryMode==='monthly'){const v=$('entryMonth').value;if(!/^\d{4}-\d{2}$/.test(v))return alert('Escolha o mês e o ano.');const [y,m]=v.split('-').map(Number),entries=[];for(let d=1;d<=new Date(y,m,0).getDate();d++){const raw=$('monthDay'+d)?.value.trim();if(!raw)continue;const mm=Number(raw);if(!Number.isFinite(mm)||mm<0)return alert('Confira o dia '+d);entries.push({date:v+'-'+String(d).padStart(2,'0'),mm})}if(!entries.length)return alert('Preencha pelo menos um dia.');if(!confirm(`Salvar ${entries.length} dia(s) para ${local}?`))return;for(const item of entries){const matches=filtered(local).filter(x=>x.date===item.date),old=matches.length===1?matches[0]:null;await setDoc(doc(db,'registros',old?.id||newId()),{local,...item,note,createdBy:old?.createdBy||currentUser.uid,updatedAt:new Date().toISOString()},{merge:true})}closeModal();alert('Registros salvos.');return}
+const mm=Number($('rain').value);if(!$('rain').value||!Number.isFinite(mm)||mm<0||!$('date').value)return alert('Informe uma data e uma quantidade válida.');const id=$('editId').value||newId(),old=data.find(x=>x.id===id);await setDoc(doc(db,'registros',id),{local,date:$('date').value,mm,note,createdBy:old?.createdBy||currentUser.uid,updatedAt:new Date().toISOString()},{merge:true});closeModal()}catch(e){alert('Não foi possível salvar: '+e.message)}}
+async function del(id){if(confirm('Excluir este registro compartilhado?'))try{await deleteDoc(doc(db,'registros',id))}catch(e){alert(e.message)}}
+function render(){const month=new Date().toISOString().slice(0,7);$('cards').innerHTML=locals.map(n=>`<div class="card"><div class="row"><div><div class="name">${n}</div><div class="muted">Chuva neste mês</div></div><div><span class="mm">${fmt(sum(filtered(n).filter(x=>x.date.startsWith(month))))}</span> mm</div></div><div class="actions"><button onclick="openNewFor('${n}')">Registrar</button></div></div>`).join('');renderRecords()}
+function toggleRecords(){recordsVisible=!recordsVisible;$('recordsContainer').classList.toggle('hidden',!recordsVisible);msg('toggleRecordsBtn',recordsVisible?'Ocultar registros':'Aparecer registros');if(recordsVisible)renderRecords()}
+function renderRecords(){if(!recordsVisible)return;const a=filtered('Todos');const years=[...new Set(a.map(x=>x.date.slice(0,4)))].sort().reverse();$('recordsContainer').innerHTML=years.length?years.map(y=>{const yr=a.filter(x=>x.date.startsWith(y));return `<details class="record-year" open><summary><b>${y}</b> • ${yr.length} registros • ${fmt(sum(yr))} mm</summary>`+months.map((m,i)=>{const rows=yr.filter(x=>Number(x.date.slice(5,7))===i+1).sort((a,b)=>b.date.localeCompare(a.date));return rows.length?`<details class="record-month"><summary>${m} • ${fmt(sum(rows))} mm</summary><div class="tablewrap"><table><tr><th>Data</th><th>Local</th><th>mm</th><th>Ações</th></tr>${rows.map(x=>`<tr><td>${x.date.split('-').reverse().join('/')}</td><td>${esc(loc(x))}</td><td>${fmt(x.mm)}</td><td><button class="secondary" onclick="edit('${esc(x.id)}')">Editar</button> <button class="danger" onclick="del('${esc(x.id)}')">Excluir</button></td></tr>`).join('')}</table></div></details>`:''}).join('')+'</details>'}).join(''):'Nenhum registro encontrado.'}
+function changePeriod(mode){$('gPeriodo').value=mode;for(const [m,id] of [['anual','periodAnual'],['mensal','periodMensal'],['diaria','periodDiario']]){$(id).classList.toggle('selected',m===mode);$(id).classList.toggle('secondary',m!==mode)}draw()}
+function refreshChartYears(){const years=[...new Set([String(new Date().getFullYear()),...filtered('Todos').map(x=>x.date.slice(0,4))])].sort().reverse();for(const id of ['gAno','printYear']){const el=$(id),old=el.value;el.innerHTML=(id==='gAno'?'<option value="TODOS">Todos os anos</option>':'')+years.map(y=>`<option value="${y}">${y}</option>`).join('');if([...el.options].some(o=>o.value===old))el.value=old;else el.value=years[0]}}
+let sortKey='';
+function draw(){const local=$('gLocal').value,mode=$('gPeriodo').value,type=$('gTipo').value;let year=$('gAno').value,month=$('gMes').value;if(mode==='diaria'&&year==='TODOS'){$('gAno').value=year=String(new Date().getFullYear())}
+$('yearFilter').hidden=mode==='anual';$('monthFilter').hidden=!(mode==='diaria'||(mode==='mensal'&&year==='TODOS'));
+const key=mode+(mode==='mensal'&&year==='TODOS'?'all':'');if(key!==sortKey){const opts=mode==='anual'||key==='mensalall'?[['ano_desc','Ano (mais recente)'],['ano_asc','Ano (mais antigo)'],['chuva_desc','Maior chuva'],['chuva_asc','Menor chuva']]:mode==='mensal'?[['mes_asc','Janeiro a dezembro'],['chuva_desc','Maior chuva'],['chuva_asc','Menor chuva']]:[['dia_asc','Dia crescente'],['chuva_desc','Maior chuva'],['chuva_asc','Menor chuva']];$('gOrdem').innerHTML=opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');sortKey=key}
+const a=filtered(local);let rows=[],title='';
+if(mode==='anual'||(mode==='mensal'&&year==='TODOS')){const years=[...new Set(a.map(x=>x.date.slice(0,4)))];rows=years.map(y=>({label:y,order:Number(y),total:sum(a.filter(x=>x.date.startsWith(y+'-')&&(mode==='anual'||x.date.slice(5,7)===month)))}));title=mode==='anual'?'Acumulados anuais':`Comparação de ${months[Number(month)-1]} entre os anos`}
+else if(mode==='mensal'){rows=months.map((m,i)=>({label:m,order:i,total:sum(a.filter(x=>x.date.startsWith(year+'-'+String(i+1).padStart(2,'0')+'-')))}));title='Acumulados mensais de '+year}
+else{rows=Array.from({length:new Date(Number(year),Number(month),0).getDate()},(_,i)=>({label:String(i+1).padStart(2,'0'),order:i,total:sum(a.filter(x=>x.date===`${year}-${month}-${String(i+1).padStart(2,'0')}`))}));title=`Chuva diária — ${months[Number(month)-1]} de ${year}`}
+const order=$('gOrdem').value;rows.sort((a,b)=>order==='chuva_desc'?b.total-a.total||a.order-b.order:order==='chuva_asc'?a.total-b.total||a.order-b.order:order==='ano_desc'?b.order-a.order:a.order-b.order);
+const total=rows.reduce((s,r)=>s+r.total,0),highest=rows.reduce((best,r)=>!best||r.total>best.total?r:best,null),avg=rows.length?total/rows.length:0;
+$('analysisStats').innerHTML=[['Total exibido',fmt(total)+' mm'],['Maior acumulado',highest?fmt(highest.total)+' mm':'—'],['Período de maior chuva',highest&&highest.total>0?highest.label:'—'],['Média por período',fmt(avg)+' mm']].map(([k,v])=>`<div class="status"><div class="muted">${k}</div><div class="statvalue">${v}</div></div>`).join('');
+if(chart){chart.destroy();chart=null}if(typeof Chart!=='undefined'){chart=new Chart($('chart').getContext('2d'),{type,data:{labels:rows.map(r=>r.label),datasets:[{label:'Chuva (mm)',data:rows.map(r=>r.total),borderWidth:2,tension:.25}]},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:title},legend:{display:type==='pie'}},...(type==='pie'?{}:{scales:{y:{beginAtZero:true,title:{display:true,text:'Milímetros (mm)'}}}})}})}
+msg('chartSummary',`${title} • ${local==='Todos'?'Todos juntos':local} • ${fmt(total)} mm acumulados.`);$('chartTable').innerHTML=rows.length?rows.map(r=>`<tr><td>${r.label}</td><td>${fmt(r.total)} mm</td></tr>`).join(''):'<tr><td colspan="2">Nenhum dado encontrado.</td></tr>'}
+function renderCuriosities(){const a=filtered($('curLocal').value),box=$('curiosityCards');if(!a.length){box.innerHTML='<div class="status">Sem registros para este pluviômetro.</div>';return}
+const daily=new Map(),cal=new Map(),freq=new Map(),years=new Map(),mons=new Map();for(const x of a){const n=Number(x.mm);daily.set(x.date,(daily.get(x.date)||0)+n);years.set(x.date.slice(0,4),(years.get(x.date.slice(0,4))||0)+n);mons.set(x.date.slice(5,7),(mons.get(x.date.slice(5,7))||0)+n);if(n>0){const k=n.toFixed(1);freq.set(k,(freq.get(k)||0)+1)}}
+for(const [d,n] of daily){if(n<=0)continue;const k=d.slice(5),v=cal.get(k)||{years:new Set(),total:0};v.years.add(d.slice(0,4));v.total+=n;cal.set(k,v)}
+const desc=m=>[...m].sort((a,b)=>b[1]-a[1]),dateLabel=k=>`${Number(k.slice(3))} de ${months[Number(k.slice(0,2))-1].toLowerCase()}`,fullDate=k=>k.split('-').reverse().join('/');
+const most=[...cal].sort((a,b)=>b[1].years.size-a[1].years.size||b[1].total-a[1].total),acc=[...cal].sort((a,b)=>b[1].total-a[1].total);
+const cards=[['📅','Dia em que mais anos tiveram chuva',most,r=>dateLabel(r[0]),r=>`${r[1].years.size} ano(s) com chuva`],['🌧️','Dia do calendário com maior chuva acumulada',acc,r=>dateLabel(r[0]),r=>fmt(r[1].total)+' mm acumulados'],['🔁','Quantidade de chuva que mais aparece',desc(freq),r=>fmt(r[0])+' mm',r=>r[1]+' ocorrência(s)'],['🏆','Maior chuva em um único dia',desc(daily),r=>fmt(r[1])+' mm',r=>fullDate(r[0])],['📈','Ano com maior acumulado',desc(years),r=>r[0],r=>fmt(r[1])+' mm'],['🗓️','Mês com maior acumulado',desc(mons),r=>months[Number(r[0])-1],r=>fmt(r[1])+' mm em todos os anos']];
+box.innerHTML=cards.map(([emoji,title,rank,value,detail],i)=>`<div class="card" style="border:1px solid #e1e9ef;box-shadow:none"><div class="muted">${emoji} ${title}</div><div class="statvalue">${rank.length?value(rank[0]):'—'}</div><div class="muted">${rank.length?detail(rank[0]):'Sem dados'}</div>${rank.length?`<div class="actions"><button class="secondary more" data-i="${i}" aria-expanded="false">Mostrar mais dados</button></div><div class="panel" id="rank${i}" hidden><div class="actions"><input type="search" class="curiosity-search" placeholder="Buscar data, ano, mês ou mm"><button class="secondary all">Exibir todos os dados</button></div><p class="muted hint">Digite para buscar ou exiba todos.</p><div class="ranking" hidden>${rank.map((r,j)=>`<div class="curiosity-rank-row"><b>${j+1}º — ${value(r)} • ${detail(r)}</b></div>`).join('')}</div></div>`:''}</div>`).join('')+`<div class="card" style="border:1px solid #e1e9ef;box-shadow:none"><div class="muted">☔ Dias com chuva registrados</div><div class="statvalue">${[...daily.values()].filter(n=>n>0).length} de ${daily.size} dia(s)</div></div>`;
+box.querySelectorAll('.more').forEach(b=>b.onclick=()=>{const p=$('rank'+b.dataset.i);p.hidden=!p.hidden;b.textContent=p.hidden?'Mostrar mais dados':'Ocultar opções';b.setAttribute('aria-expanded',String(!p.hidden))});
+box.querySelectorAll('.panel').forEach(p=>{const input=p.querySelector('input'),list=p.querySelector('.ranking'),rows=[...p.querySelectorAll('.curiosity-rank-row')],hint=p.querySelector('.hint');p.querySelector('.all').onclick=()=>{input.value='';rows.forEach(r=>r.hidden=false);list.hidden=false;hint.textContent=`Exibindo ${rows.length} resultados.`};input.oninput=()=>{const q=norm(input.value).replace(',','.');let n=0;rows.forEach(r=>{r.hidden=!q||!norm(r.textContent).replace(',','.').includes(q);if(!r.hidden)n++});list.hidden=!q;hint.textContent=q?`${n} resultado(s).`:'Digite para buscar ou exiba todos.'}})}
+function printYearRecords(){const year=$('printYear').value,local=$('printLocal').value,a=filtered(local).filter(x=>x.date.startsWith(year+'-')).sort((a,b)=>a.date.localeCompare(b.date));$('printArea').innerHTML=`<h1>Relatório anual de chuvas — ${year}</h1><p>${esc(local)} • Gerado em ${new Date().toLocaleDateString('pt-BR')}</p><div class="print-summary">Total: ${fmt(sum(a))} mm • ${a.length} registro(s)</div><h3>Totais por mês</h3><table><tr><th>Mês</th><th>Chuva (mm)</th></tr>${months.map((m,i)=>`<tr><td>${m}</td><td>${fmt(sum(a.filter(x=>Number(x.date.slice(5,7))===i+1)))}</td></tr>`).join('')}</table><h3>Registros detalhados</h3><table><tr><th>Data</th><th>Local</th><th>mm</th><th>Observação</th></tr>${a.map(x=>`<tr><td>${x.date.split('-').reverse().join('/')}</td><td>${esc(loc(x))}</td><td>${fmt(x.mm)}</td><td>${esc(x.note)}</td></tr>`).join('')}</table>`;window.print()}
+async function addAuthorizedEmail(){const email=$('newEmail').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return msg('adminMsg','Digite um e-mail válido.');if(email===ADMIN_EMAIL)return msg('adminMsg','Administrador principal.');try{await setDoc(doc(db,'autorizados',email),{email,authorizedBy:currentUser.email,createdAt:new Date().toISOString()});$('newEmail').value='';msg('adminMsg','E-mail autorizado.');loadAuthorizedEmails()}catch(e){msg('adminMsg',e.message)}}
+async function loadAuthorizedEmails(){try{const snap=await getDocs(collection(db,'autorizados'));$('authorizedList').innerHTML=snap.docs.length?snap.docs.map(d=>`<div class="row"><span>${esc(d.id)}</span><button class="danger" onclick="removeAuthorized('${encodeURIComponent(d.id)}')">Remover</button></div>`).join(''):'Nenhum e-mail adicional autorizado.'}catch(e){msg('authorizedList',e.message)}}
+async function removeAuthorized(encoded){const email=decodeURIComponent(encoded);if(!confirm('Remover o acesso de '+email+'?'))return;try{await deleteDoc(doc(db,'autorizados',email));loadAuthorizedEmails()}catch(e){msg('adminMsg',e.message)}}
+async function importOldRecords(){let old;try{old=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return msg('importMsg','Não foi possível ler os dados antigos.')}if(!Array.isArray(old)||!old.length)return msg('importMsg','Não há registros antigos neste navegador.');if(!confirm('Importar '+old.length+' registro(s) antigo(s)?'))return;let count=0;try{for(const x of old){const id=String(x.id||newId()),ref=doc(db,'registros',id),existing=await getDoc(ref);if(!existing.exists()){await setDoc(ref,{local:locals.includes(x.local)?x.local:'Beira Rio',date:x.date,mm:Number(x.mm),note:x.note||'',createdBy:currentUser.uid,updatedAt:new Date().toISOString()});count++}}msg('importMsg',count+' registro(s) importado(s).')}catch(e){msg('importMsg','Importação interrompida: '+e.message)}}
+$('gLocal').onchange=draw;$('gAno').onchange=draw;$('gMes').onchange=draw;$('gOrdem').onchange=draw;$('gTipo').onchange=draw;$('curLocal').onchange=renderCuriosities;
+$('gMes').value=String(new Date().getMonth()+1).padStart(2,'0');refreshChartYears();
+Object.assign(window,{tab,openNew,openNewFor,edit,del,save,closeModal,setEntryMode,toggleRecords,changePeriod,printYearRecords,removeAuthorized});
+</script></body></html>
